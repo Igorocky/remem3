@@ -65,11 +65,14 @@ Rules for `chapterName`:
 - Use the chapter and section names exactly as they appear in the source,
   so the user can quickly find the place in the source that a card comes from.
   Do not shorten, paraphrase, or translate them.
-  The only allowed change is dropping the characters that are not allowed by the first rule.
+  The only allowed changes are dropping the characters that are not allowed by the first rule
+  and handling number prefixes as described in the next rule.
   If the source's names are written in a non-Latin script, transliterate them into English letters.
 - Every chapter name except the root must start with a number prefix:
-  - If the names in the source already start with numbers (for example `1.2 Working memory` or `Chapter 3 Sleep`),
+  - If the names in the source already start with numbers (for example `1.2 Working memory`),
     keep those numbers exactly as they are and do not add another prefix.
+  - If all sibling names start with the same word followed by a number (for example `Chapter 3 Sleep`),
+    remove that repeating word so the name starts with the number (`3 Sleep`).
   - Otherwise add an order number in front of the source's name,
     for example `01 Introduction`, `02 Working memory`.
     Pad the added numbers with zeros so that all siblings have the same number of digits.
