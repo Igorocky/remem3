@@ -62,11 +62,18 @@ Rules for `chapterName`:
 - After that removal the name must not be blank, `.` or `..`, otherwise the import fails.
   So a name written entirely in non-Latin script (for example Cyrillic) is invalid.
 - Sibling chapters should have different names, otherwise their cards end up in the same directory.
-- Prefix every chapter name except the root with an order number,
-  even if chapters or sections are not numbered in the source,
-  for example `01 Introduction`, `02 Working memory`.
-  The app sorts chapters by name, so the number prefixes keep them in the source's order.
-- Keep names short.
+- Use the chapter and section names exactly as they appear in the source,
+  so the user can quickly find the place in the source that a card comes from.
+  Do not shorten, paraphrase, or translate them.
+  The only allowed change is dropping the characters that are not allowed by the first rule.
+  If the source's names are written in a non-Latin script, transliterate them into English letters.
+- Every chapter name except the root must start with a number prefix:
+  - If the names in the source already start with numbers (for example `1.2 Working memory` or `Chapter 3 Sleep`),
+    keep those numbers exactly as they are and do not add another prefix.
+  - Otherwise add an order number in front of the source's name,
+    for example `01 Introduction`, `02 Working memory`.
+    Pad the added numbers with zeros so that all siblings have the same number of digits.
+    The app sorts chapters by name, so the prefixes keep them in the source's order.
 
 The root chapter's name should identify the source, for example `Kahneman - Thinking Fast and Slow - Part 1`.
 The root chapter doesn't need a number prefix.
@@ -179,7 +186,7 @@ Prefer completeness of important content over brevity, but never pad with trivia
     "chapterName": "Make It Stick - Ch 1-2",
     "chapters": [
       {
-        "chapterName": "01 Learning is misunderstood",
+        "chapterName": "1 Learning Is Misunderstood",
         "cards": [
           {
             "type": "QUESTION_ANSWER",
@@ -194,7 +201,7 @@ Prefer completeness of important content over brevity, but never pad with trivia
         ]
       },
       {
-        "chapterName": "02 To learn retrieve",
+        "chapterName": "2 To Learn Retrieve",
         "cards": [
           {
             "type": "QUESTION_ANSWER",
@@ -215,7 +222,8 @@ Before returning the result, verify that:
 - The output is valid JSON (no trailing commas, no comments, all strings properly escaped, line breaks written as `\n`).
 - The top-level object has `cards` with one root chapter, and `generatedBy`.
 - Every chapter has a `chapterName` that contains at least one English letter or digit.
-- Every chapter except the root has a `chapterName` prefixed with an order number.
+- Every chapter except the root has a `chapterName` that matches the name in the source
+  and starts with either the source's own number or an added order number.
 - Every card has `"type": "QUESTION_ANSWER"` and non-blank `question` and `answer`.
 - No field other than those described in this document is used.
 - The important content of the source is covered.
