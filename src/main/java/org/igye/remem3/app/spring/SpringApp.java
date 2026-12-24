@@ -3,6 +3,7 @@ package org.igye.remem3.app.spring;
 import lombok.SneakyThrows;
 import org.igye.remem3.app.CardUtils;
 import org.igye.remem3.app.Settings;
+import org.igye.remem3.app.Shell;
 import org.igye.remem3.app.impl.CardUtilsImpl;
 import org.igye.remem3.app.impl.SettingsImpl;
 import org.igye.remem3.app.impl.ShellImpl;
@@ -34,7 +35,12 @@ public class SpringApp {
     }
 
     @SneakyThrows
-    private static void runShell() {
+    public static Shell createShell() {
+        return createShell(false);
+    }
+
+    @SneakyThrows
+    public static Shell createShell(boolean withHistoryFile) {
         Properties props = PropertiesLoaderUtils.loadProperties(
             new FileSystemResource("application.properties")
         );
@@ -47,7 +53,14 @@ public class SpringApp {
         Settings settings = SettingsImpl.load(appProps);
         CardUtils cardUtils = new CardUtilsImpl(utils, settings);
         ShellImpl sh = new ShellImpl(curDir, utils, cardUtils);
-        sh.getReplConfig().setExprHistoryFile(new File("spel_shel_history"));
-        sh.runRepl();
+        if (withHistoryFile) {
+            sh.getReplConfig().setExprHistoryFile(new File("spel_shel_history"));
+        }
+        return sh;
+    }
+
+    @SneakyThrows
+    private static void runShell() {
+        createShell(true).runRepl();
     }
 }

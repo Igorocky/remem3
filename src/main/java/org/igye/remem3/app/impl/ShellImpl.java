@@ -11,10 +11,12 @@ import org.igye.remem3.app.controllers.beans.converter.OperatorOverloaderImpl;
 import org.igye.remem3.app.controllers.beans.converter.TaskFilterConverter;
 import org.igye.remem3.app.controllers.beans.converter.TaskTypeMatcherConverter;
 import org.igye.remem3.app.controllers.beans.dto.ExerciseDef;
+import org.igye.remem3.app.controllers.beans.dto.ListReducer;
 import org.igye.remem3.app.controllers.beans.dto.RepeatStrategyParams;
 import org.igye.remem3.app.controllers.beans.dto.TaskFilter;
 import org.igye.remem3.app.controllers.newcard.CardDto;
 import org.igye.remem3.app.dto.Card;
+import org.igye.remem3.app.spring.SpringApp;
 import org.igye.remem3.utils.Exn;
 import org.igye.remem3.utils.Utils;
 import org.springframework.core.convert.converter.Converter;
@@ -40,7 +42,7 @@ public class ShellImpl extends FileSystemAwareSpelShellImpl implements Shell {
         List<Converter<?, ?>> typeConverters = new ArrayList<>(spelEvaluator.getTypeConverters());
         typeConverters.add(new InstantConverter());
         typeConverters.add(new TaskTypeMatcherConverter());
-        typeConverters.add(new TaskFilterConverter(this));
+        typeConverters.add(new TaskFilterConverter());
         typeConverters.add(new DurationConverter(utils));
         spelEvaluator.setTypeConverters(typeConverters);
         spelEvaluator.setOperatorOverloader(new OperatorOverloaderImpl(spelEvaluator.getConversionService()));
@@ -85,6 +87,20 @@ public class ShellImpl extends FileSystemAwareSpelShellImpl implements Shell {
     @Override
     public TaskFilter taskFilter(TaskFilter taskFilter) {
         return taskFilter;
+    }
+
+    @Override
+    public ListReducer listReducer(String initScript, String processElemScript) {
+        return list -> {
+            Shell sh = SpringApp.createShell();
+            Object[] args = new Object[]{null, null};
+            args[0] = sh.runScript(initScript);
+            for (Object elem : list) {
+                args[1] = elem;
+                args[0] = sh.runScript(processElemScript, args);
+            }
+            return args[0];
+        };
     }
 
     @Override
