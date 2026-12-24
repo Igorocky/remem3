@@ -11,6 +11,7 @@ import org.igye.remem3.app.state.StateRenderer;
 import org.igye.remem3.html.HtmlBuilder;
 import org.igye.remem3.html.HtmlElem;
 import org.igye.remem3.html.HtmlTag;
+import org.igye.remem3.html.HtmlText;
 import org.igye.remem3.utils.Exn;
 
 import java.io.File;
@@ -28,6 +29,7 @@ public class CardExplorerRenderer extends HtmlBuilder implements StateRenderer<C
     public static final String PAR_SORT_ASC = "CardExplorer_PAR_SORT_ASC";
     public static final String PAR_RECURSIVE = "CardExplorer_PAR_RECURSIVE";
     public static final String PAR_FILTER = "CardExplorer_PAR_FILTER";
+    public static final String PAR_CARD_FILTER = "CardExplorer_PAR_CARD_FILTER";
     public static final String PAR_CARD_PATH = "CardExplorer_PAR_CARD_PATH";
     public static final String ACT_EDIT_CARD = "CardExplorer_ACT_EDIT_CARD";
     public static final String ACT_SAVE_CARD = "CardExplorer_ACT_SAVE_CARD";
@@ -61,6 +63,7 @@ public class CardExplorerRenderer extends HtmlBuilder implements StateRenderer<C
                     rndSortSelector(st),
                     rndPrioritySelector(st),
                     rndFilterInput(st),
+                    rndCardFilterSelector(st),
                     rndRecursiveCheckbox(st)
                 ))),
                 rndCards(st)
@@ -86,6 +89,17 @@ public class CardExplorerRenderer extends HtmlBuilder implements StateRenderer<C
             inpText = inpText.autofocus();
         }
         return inpText;
+    }
+
+    private HtmlElem rndCardFilterSelector(CardExplorerState st) {
+        List<Pair<String, HtmlText>> options = new ArrayList<>();
+        options.add(Pair.of("", text("All cards")));
+        st.getAllCardFilters().stream()
+            .map(Pair::getLeft)
+            .map(name -> Pair.of(name, text(name)))
+            .forEach(options::add);
+        return select(PAR_CARD_FILTER, st.getSelectedCardFilter().map(Pair::getLeft).orElse(""), options)
+            .submitOnChange();
     }
 
     private HtmlElem rndScrollJs(CardExplorerState st) {

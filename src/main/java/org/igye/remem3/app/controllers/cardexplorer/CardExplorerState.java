@@ -4,8 +4,10 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.With;
+import org.apache.commons.lang3.tuple.Pair;
 import org.igye.remem3.app.components.DirSelectorCmp;
 import org.igye.remem3.app.components.PrioritySelectorCmp;
+import org.igye.remem3.app.controllers.beans.dto.CardFilter;
 import org.igye.remem3.app.dto.Card;
 import org.igye.remem3.app.state.StateIdAware;
 
@@ -22,6 +24,9 @@ public class CardExplorerState implements StateIdAware {
     private final boolean sortAsc;
     private final boolean recursive;
     private final String filter;
+    private final List<Pair<String, CardFilter>> allCardFilters;
+    //empty means "All cards"
+    private final Optional<Pair<String, CardFilter>> selectedCardFilter;
     @With
     private List<Card> cards;
     @With

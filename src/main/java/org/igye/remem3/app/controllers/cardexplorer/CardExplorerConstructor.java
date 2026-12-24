@@ -1,6 +1,7 @@
 package org.igye.remem3.app.controllers.cardexplorer;
 
 import lombok.RequiredArgsConstructor;
+import lombok.Setter;
 import lombok.SneakyThrows;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.tuple.Pair;
@@ -11,9 +12,12 @@ import org.igye.remem3.app.components.DirSelectorCmp;
 import org.igye.remem3.app.components.PrioritySelectorCmp;
 import org.igye.remem3.app.components.impl.DirSelectorCmpImpl;
 import org.igye.remem3.app.components.impl.PrioritySelectorCmpImpl;
+import org.igye.remem3.app.controllers.beans.BeansState;
+import org.igye.remem3.app.controllers.beans.dto.CardFilter;
 import org.igye.remem3.app.dto.Card;
 import org.igye.remem3.app.dto.fillgaps.TextPart;
 import org.igye.remem3.app.state.StateConstructor;
+import org.igye.remem3.app.state.StateLookup;
 import org.igye.remem3.utils.Exn;
 import org.igye.remem3.utils.NatOrdPath;
 import org.igye.remem3.utils.impl.NatOrdPathImpl;
@@ -27,9 +31,12 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Predicate;
 
+import static org.igye.remem3.app.controllers.beans.BeansConstructor.BEANS;
+import static org.igye.remem3.app.controllers.cardexplorer.CardExplorerRenderer.PAR_CARD_FILTER;
 import static org.igye.remem3.app.controllers.cardexplorer.CardExplorerRenderer.PAR_DIR;
 import static org.igye.remem3.app.controllers.cardexplorer.CardExplorerRenderer.PAR_FILTER;
 import static org.igye.remem3.app.controllers.cardexplorer.CardExplorerRenderer.PAR_PRIORITY;
@@ -44,6 +51,8 @@ public class CardExplorerConstructor implements StateConstructor<CardExplorerSta
     private final Settings settings;
     private final Cache cache;
     private final CardUtils cardUtils;
+    @Setter
+    private StateLookup stateLookup;
 
     @Override
     public String getName() {
@@ -93,6 +102,11 @@ public class CardExplorerConstructor implements StateConstructor<CardExplorerSta
         Predicate<Card> filter = StringUtils.isBlank(filterStr)
             ? _ -> true
             : card -> cardMatches(card, filterStr);
+        List<Pair<String, CardFilter>> allCardFilters = loadCardFilters();
+        String cardFilterName = params.getParam(PAR_CARD_FILTER, "");
+        Optional<Pair<String, CardFilter>> selectedCardFilter = allCardFilters.stream()
+            .filter(pair -> pair.getLeft().equals(cardFilterName))
+            .findFirst();
         Comparator<Pair<NatOrdPath, Card>> comparator = Comparator.comparing((Pair<NatOrdPath, Card> pair) ->
             pair.getLeft()
         ).thenComparing((Pair<NatOrdPath, Card> pair) ->
@@ -107,6 +121,7 @@ public class CardExplorerConstructor implements StateConstructor<CardExplorerSta
         List<Card> cards = (recursive ? cardUtils.loadAllCards(dir) : cardUtils.loadCardsNonRec(dir)).stream()
             .filter(card -> selectAllPr || selectedPriorities.contains(card.getPriority()))
             .filter(filter)
+            .filter(card -> selectedCardFilter.map(cf -> cf.getRight().match(card)).orElse(true))
             .map(card -> Pair.of(((NatOrdPath) new NatOrdPathImpl(card.getFile().get().getParentFile())), card))
             .sorted(comparator)
             .map(Pair::getRight)
@@ -117,8 +132,17 @@ public class CardExplorerConstructor implements StateConstructor<CardExplorerSta
             .sortAsc(sortAsc)
             .recursive(recursive)
             .filter(filterStr)
+            .allCardFilters(allCardFilters)
+            .selectedCardFilter(selectedCardFilter)
             .cards(cards)
             .build();
+    }
+
+    private List<Pair<String, CardFilter>> loadCardFilters() {
+        BeansState beans = stateLookup.getState(BEANS);
+        return beans.getBeans(CardFilter.class).stream()
+            .sorted(Comparator.comparing(Pair::getLeft))
+            .toList();
     }
 
     private boolean cardMatches(Card card, String filter) {
