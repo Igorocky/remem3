@@ -11,7 +11,7 @@ import org.igye.remem3.app.controllers.beans.converter.OperatorOverloaderImpl;
 import org.igye.remem3.app.controllers.beans.converter.TaskFilterConverter;
 import org.igye.remem3.app.controllers.beans.converter.TaskTypeMatcherConverter;
 import org.igye.remem3.app.controllers.beans.dto.ExerciseDef;
-import org.igye.remem3.app.controllers.beans.dto.ListReducer;
+import org.igye.remem3.app.controllers.beans.dto.CardListReducer;
 import org.igye.remem3.app.controllers.beans.dto.RepeatStrategyParams;
 import org.igye.remem3.app.controllers.beans.dto.TaskFilter;
 import org.igye.remem3.app.controllers.newcard.CardDto;
@@ -90,7 +90,7 @@ public class ShellImpl extends FileSystemAwareSpelShellImpl implements Shell {
     }
 
     @Override
-    public ListReducer listReducer(String initScript, String processElemScript) {
+    public CardListReducer listReducer(String initScript, String processElemScript) {
         return list -> {
             Shell sh = SpringApp.createShell();
             Object[] args = new Object[]{null, null};

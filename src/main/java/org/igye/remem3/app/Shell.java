@@ -3,7 +3,7 @@ package org.igye.remem3.app;
 import org.apache.commons.lang3.tuple.Pair;
 import org.devtoolsgroup.simplespelshell.FileSystemAwareSpelShell;
 import org.igye.remem3.app.controllers.beans.dto.ExerciseDef;
-import org.igye.remem3.app.controllers.beans.dto.ListReducer;
+import org.igye.remem3.app.controllers.beans.dto.CardListReducer;
 import org.igye.remem3.app.controllers.beans.dto.RepeatStrategyParams;
 import org.igye.remem3.app.controllers.beans.dto.TaskFilter;
 import org.igye.remem3.app.controllers.newcard.CardDto;
@@ -40,7 +40,7 @@ public interface Shell extends FileSystemAwareSpelShell {
 
     TaskFilter taskFilter(TaskFilter taskFilter);
 
-    ListReducer listReducer(String initScript, String processElemScript);
+    CardListReducer listReducer(String initScript, String processElemScript);
 
     Instant instant(Instant instant);
 
