@@ -107,6 +107,7 @@ public class CardExplorerConstructor implements StateConstructor<CardExplorerSta
         Optional<Pair<String, CardFilter>> selectedCardFilter = allCardFilters.stream()
             .filter(pair -> pair.getLeft().equals(cardFilterName))
             .findFirst();
+        selectedCardFilter.map(Pair::getRight).ifPresent(CardFilter::init);
         Comparator<Pair<NatOrdPath, Card>> comparator = Comparator.comparing((Pair<NatOrdPath, Card> pair) ->
             pair.getLeft()
         ).thenComparing((Pair<NatOrdPath, Card> pair) ->

@@ -26,7 +26,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 
 public class ShellImpl extends FileSystemAwareSpelShellImpl implements Shell {
@@ -95,15 +94,18 @@ public class ShellImpl extends FileSystemAwareSpelShellImpl implements Shell {
 
     @Override
     public CardFilter cardFilter(String initScript, String matchCardScript) {
-        AtomicReference<Shell> sh = new AtomicReference<>();
         return new CardFilter() {
+            private Shell sh;
+
+            @Override
+            public void init() {
+                sh = SpringApp.createShell();
+                sh.runScript(initScript);
+            }
+
             @Override
             public boolean match(Card card) {
-                if (sh.get() == null) {
-                    sh.set(SpringApp.createShell());
-                    sh.get().runScript(initScript);
-                }
-                return (boolean) sh.get().runScript(matchCardScript, card);
+                return (boolean) sh.runScript(matchCardScript, card);
             }
 
             @Override

@@ -3,11 +3,18 @@ package org.igye.remem3.app.controllers.beans.dto;
 import org.igye.remem3.app.dto.Card;
 
 public interface CardFilter {
+    void init();
+
     boolean match(Card card);
 
     default CardFilter not() {
         CardFilter self = this;
         return new CardFilter() {
+            @Override
+            public void init() {
+                self.init();
+            }
+
             @Override
             public boolean match(Card card) {
                 return !self.match(card);
@@ -24,6 +31,12 @@ public interface CardFilter {
         CardFilter self = this;
         return new CardFilter() {
             @Override
+            public void init() {
+                self.init();
+                other.init();
+            }
+
+            @Override
             public boolean match(Card card) {
                 return self.match(card) && other.match(card);
             }
@@ -38,6 +51,12 @@ public interface CardFilter {
     default CardFilter or(CardFilter other) {
         CardFilter self = this;
         return new CardFilter() {
+            @Override
+            public void init() {
+                self.init();
+                other.init();
+            }
+
             @Override
             public boolean match(Card card) {
                 return self.match(card) || other.match(card);
