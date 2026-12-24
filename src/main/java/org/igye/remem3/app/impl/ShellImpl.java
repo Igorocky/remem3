@@ -10,24 +10,23 @@ import org.igye.remem3.app.controllers.beans.converter.InstantConverter;
 import org.igye.remem3.app.controllers.beans.converter.OperatorOverloaderImpl;
 import org.igye.remem3.app.controllers.beans.converter.TaskFilterConverter;
 import org.igye.remem3.app.controllers.beans.converter.TaskTypeMatcherConverter;
+import org.igye.remem3.app.controllers.beans.dto.CardFilter;
 import org.igye.remem3.app.controllers.beans.dto.ExerciseDef;
-import org.igye.remem3.app.controllers.beans.dto.CardListReducer;
 import org.igye.remem3.app.controllers.beans.dto.RepeatStrategyParams;
 import org.igye.remem3.app.controllers.beans.dto.TaskFilter;
-import org.igye.remem3.app.controllers.newcard.CardDto;
 import org.igye.remem3.app.dto.Card;
 import org.igye.remem3.app.spring.SpringApp;
 import org.igye.remem3.utils.Exn;
 import org.igye.remem3.utils.Utils;
 import org.springframework.core.convert.converter.Converter;
 
-import java.io.File;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 
 public class ShellImpl extends FileSystemAwareSpelShellImpl implements Shell {
@@ -85,21 +84,32 @@ public class ShellImpl extends FileSystemAwareSpelShellImpl implements Shell {
     }
 
     @Override
+    public CardUtils cardUtils() {
+        return cardUtils;
+    }
+
+    @Override
     public TaskFilter taskFilter(TaskFilter taskFilter) {
         return taskFilter;
     }
 
     @Override
-    public CardListReducer listReducer(String initScript, String processElemScript) {
-        return list -> {
-            Shell sh = SpringApp.createShell();
-            Object[] args = new Object[]{null, null};
-            args[0] = sh.runScript(initScript);
-            for (Object elem : list) {
-                args[1] = elem;
-                args[0] = sh.runScript(processElemScript, args);
+    public CardFilter cardFilter(String initScript, String matchCardScript) {
+        AtomicReference<Shell> sh = new AtomicReference<>();
+        return new CardFilter() {
+            @Override
+            public boolean match(Card card) {
+                if (sh.get() == null) {
+                    sh.set(SpringApp.createShell());
+                    sh.get().runScript(initScript);
+                }
+                return (boolean) sh.get().runScript(matchCardScript, card);
             }
-            return args[0];
+
+            @Override
+            public String toString() {
+                return "init:\n    %s\nfilter:\n    %s".formatted(initScript, matchCardScript);
+            }
         };
     }
 
@@ -144,27 +154,12 @@ public class ShellImpl extends FileSystemAwareSpelShellImpl implements Shell {
     }
 
     @Override
-    public CardDto.FillGaps.FillGapsBuilder cardDtoFillGaps() {
-        return CardDto.FillGaps.builder();
-    }
-
-    @Override
-    public CardDto.Translate.TranslateBuilder cardDtoTranslate() {
-        return CardDto.Translate.builder();
-    }
-
-    @Override
     public Object parseJson(String jsonStr) {
         return utils.parseJson(jsonStr, Object.class);
     }
 
     @Override
-    public Card makeCard(CardDto cardDto) {
-        return cardUtils.makeCard(cardDto);
-    }
-
-    @Override
-    public void saveCardInNewFile(File dir, Card card) {
-        cardUtils.saveCard(new File(dir, cardUtils.makeFileNameForCard(card)), card);
+    public String toJson(Object obj) {
+        return utils.objToJson(obj);
     }
 }

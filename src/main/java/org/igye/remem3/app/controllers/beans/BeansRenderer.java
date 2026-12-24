@@ -5,6 +5,7 @@ import org.igye.remem3.app.state.StateRenderer;
 import org.igye.remem3.html.HtmlBuilder;
 import org.igye.remem3.html.HtmlElem;
 
+import java.util.Comparator;
 import java.util.List;
 
 public class BeansRenderer extends HtmlBuilder implements StateRenderer<BeansState> {
@@ -26,6 +27,7 @@ public class BeansRenderer extends HtmlBuilder implements StateRenderer<BeansSta
     private HtmlElem rndAllBeans(List<Pair<String, Object>> beans) {
         return table(
             beans.stream()
+                .sorted(Comparator.comparing(Pair::getLeft))
                 .map(pair -> List.of(text(pair.getLeft()), text(pair.getRight())))
                 .toList()
         ).attr("class", "table-single-border");

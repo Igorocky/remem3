@@ -2,14 +2,11 @@ package org.igye.remem3.app;
 
 import org.apache.commons.lang3.tuple.Pair;
 import org.devtoolsgroup.simplespelshell.FileSystemAwareSpelShell;
+import org.igye.remem3.app.controllers.beans.dto.CardFilter;
 import org.igye.remem3.app.controllers.beans.dto.ExerciseDef;
-import org.igye.remem3.app.controllers.beans.dto.CardListReducer;
 import org.igye.remem3.app.controllers.beans.dto.RepeatStrategyParams;
 import org.igye.remem3.app.controllers.beans.dto.TaskFilter;
-import org.igye.remem3.app.controllers.newcard.CardDto;
-import org.igye.remem3.app.dto.Card;
 
-import java.io.File;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
@@ -22,15 +19,9 @@ public interface Shell extends FileSystemAwareSpelShell {
 
     HashMap<?, ?> hashMap(Map<?, ?> map);
 
-    CardDto.FillGaps.FillGapsBuilder cardDtoFillGaps();
-
-    CardDto.Translate.TranslateBuilder cardDtoTranslate();
-
     Object parseJson(String jsonStr);
 
-    Card makeCard(CardDto cardDto);
-
-    void saveCardInNewFile(File dir, Card card);
+    String toJson(Object obj);
 
     List<Pair<String, Object>> getBeans();
 
@@ -38,9 +29,11 @@ public interface Shell extends FileSystemAwareSpelShell {
 
     <T> Pair<String, T> getBean(Class<T> type);
 
+    CardUtils cardUtils();
+
     TaskFilter taskFilter(TaskFilter taskFilter);
 
-    CardListReducer listReducer(String initScript, String processElemScript);
+    CardFilter cardFilter(String initScript, String processElemScript);
 
     Instant instant(Instant instant);
 
