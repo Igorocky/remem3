@@ -25,6 +25,7 @@ public class HistImpl implements Hist {
     public int getBucketIdx(int maxBucketIdx) {
         if (this.maxBucketIdx != maxBucketIdx || bucketIdx < 0) {
             this.maxBucketIdx = maxBucketIdx;
+            bucketIdx = -1;
             for (HistRec histRec : hist) {
                 if (histRec.isPassed()) {
                     if (bucketIdx < 0) {

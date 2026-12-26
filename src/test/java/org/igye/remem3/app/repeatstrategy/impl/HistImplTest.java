@@ -42,6 +42,19 @@ class HistImplTest {
         Assertions.assertEquals(3, hist.getBucketIdx(3));
     }
 
+    @Test
+    void getBucketIdx_does_not_depend_on_previous_calls_with_different_maxBucketIdx() {
+        HistImpl hist = new HistImpl(makeHist(new int[]{1, 0}));
+        Assertions.assertEquals(2, hist.getBucketIdx(3));
+        Assertions.assertEquals(4, hist.getBucketIdx(5));
+        Assertions.assertEquals(2, hist.getBucketIdx(3));
+
+        HistImpl emptyHist = new HistImpl(List.of());
+        Assertions.assertEquals(3, emptyHist.getBucketIdx(3));
+        Assertions.assertEquals(5, emptyHist.getBucketIdx(5));
+        Assertions.assertEquals(3, emptyHist.getBucketIdx(3));
+    }
+
     private void testBucketIdx(int[] results, int maxBucketIdx, int expectedBucketIdx) {
         Assertions.assertEquals(expectedBucketIdx, new HistImpl(makeHist(results)).getBucketIdx(maxBucketIdx));
     }
