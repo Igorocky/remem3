@@ -6,6 +6,7 @@ import org.igye.remem3.app.dto.Task;
 import org.igye.remem3.app.repeatstrategy.HistRec;
 import org.igye.remem3.utils.Exn;
 import org.igye.remem3.utils.impl.UtilsImpl;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.ObjectMapper;
 
@@ -79,6 +80,27 @@ class RepeatStrategyBucketsTest {
             strat.calOverdue(
                 curTime, strat.durToBigDec(Duration.of(1, ChronoUnit.MINUTES)), makeHist(curTime.minusSeconds(180))
             )
+        );
+    }
+
+    @Test
+    void constructor_rejects_delays_shorter_than_one_second() {
+        assertDelayIsRejected(Duration.ZERO);
+        assertDelayIsRejected(Duration.ofMillis(999));
+        assertDelayIsRejected(Duration.ofSeconds(-1));
+        Assertions.assertDoesNotThrow(() -> makeStrategy(List.of(Duration.ofSeconds(1), Duration.ofMinutes(1))));
+    }
+
+    private void assertDelayIsRejected(Duration delay) {
+        Exn exn = Assertions.assertThrows(Exn.class, () -> makeStrategy(List.of(Duration.ofMinutes(1), delay)));
+        Assertions.assertEquals(
+            "Bucket delays must be at least 1 second, but got %s.".formatted(delay), exn.getMessage()
+        );
+    }
+
+    private RepeatStrategyBuckets makeStrategy(List<Duration> delays) {
+        return new RepeatStrategyBuckets(
+            new UtilsImpl(new ObjectMapper()), null, 5, List.of(), Instant.MIN, delays
         );
     }
 

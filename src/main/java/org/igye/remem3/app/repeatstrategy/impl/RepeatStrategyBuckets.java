@@ -55,6 +55,11 @@ public class RepeatStrategyBuckets extends BaseRepeatStrategy {
         if (CollectionUtils.isEmpty(bucketDelays)) {
             throw new Exn("At least one bucket must be defined.");
         }
+        bucketDelays.forEach(delay -> {
+            if (delay.getSeconds() < 1) {
+                throw new Exn("Bucket delays must be at least 1 second, but got %s.".formatted(delay));
+            }
+        });
         this.utils = utils;
         this.clock = clock;
         this.batchSize = utils.getInRange(MIN_BATCH_SIZE, batchSize, MAX_BATCH_SIZE);
