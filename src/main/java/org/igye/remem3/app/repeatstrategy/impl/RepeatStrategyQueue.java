@@ -1,5 +1,6 @@
 package org.igye.remem3.app.repeatstrategy.impl;
 
+import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.Setter;
@@ -38,6 +39,7 @@ public class RepeatStrategyQueue extends BaseRepeatStrategy {
     private final int batchSize;
     private final int maxHistLenStat;
 
+    @Getter(AccessLevel.PROTECTED)
     private final List<Integer> bucketDelays;
     private final int maxBucketIdx;
     private final Instant startTimeForParams;
@@ -53,20 +55,18 @@ public class RepeatStrategyQueue extends BaseRepeatStrategy {
         this.batchSize = utils.getInRange(MIN_BATCH_SIZE, batchSize, MAX_BATCH_SIZE);
         this.maxHistLenStat = utils.getInRange(2, maxHistLenStat, 30);
         List<Integer> bucketDelays = new ArrayList<>();
-        int maxDelay = utils.getInRange(0, allTasks.size() - batchSize, allTasks.size());
-        do {
-            if (bucketDelays.isEmpty()) {
-                bucketDelays.add(0);
-            } else if (bucketDelays.size() == 1) {
-                bucketDelays.add(step);
-            } else {
-                bucketDelays.add(
-                    stepMultFactor.multiply(BigDecimal.valueOf(bucketDelays.getLast()))
-                        .setScale(0, RoundingMode.CEILING).intValue()
-                );
-            }
-        } while (bucketDelays.getLast() < maxDelay);
-        bucketDelays.set(bucketDelays.size() - 1, maxDelay);
+        int maxDelay = Math.max(0, allTasks.size() - this.batchSize);
+        bucketDelays.add(0);
+        int nextDelay = this.step;
+        // The second condition stops the loop when delays don't grow (stepMultFactor == 1).
+        while (nextDelay < maxDelay && bucketDelays.getLast() < nextDelay) {
+            bucketDelays.add(nextDelay);
+            nextDelay = this.stepMultFactor.multiply(BigDecimal.valueOf(nextDelay))
+                .setScale(0, RoundingMode.CEILING).intValue();
+        }
+        if (bucketDelays.getLast() < maxDelay) {
+            bucketDelays.add(maxDelay);
+        }
         this.bucketDelays = Collections.unmodifiableList(bucketDelays);
         this.maxBucketIdx = bucketDelays.size() - 1;
         this.startTimeForParams = Instant.now();
