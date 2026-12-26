@@ -20,6 +20,7 @@ public class RepeatStrategyRetryFailed extends BaseRepeatStrategy {
     private final Utils utils;
     private final double randomnessFactor;
     private int round;
+    private List<Task> roundTasks;
     private RepeatStrategyCircle circle;
 
     public RepeatStrategyRetryFailed(
@@ -32,8 +33,9 @@ public class RepeatStrategyRetryFailed extends BaseRepeatStrategy {
         this.utils = utils;
         this.randomnessFactor = randomnessFactor;
         this.round = 1;
+        this.roundTasks = getNotPassedTasks();
         this.circle = new RepeatStrategyCircle(
-            utils, getNotPassedTasks(), startTime, randomnessFactor, Optional.of(1)
+            utils, roundTasks, startTime, randomnessFactor, Optional.of(1)
         );
     }
 
@@ -51,8 +53,9 @@ public class RepeatStrategyRetryFailed extends BaseRepeatStrategy {
             return Optional.empty();
         }
         this.round++;
+        this.roundTasks = notPassedTasks;
         this.circle = new RepeatStrategyCircle(
-            utils, notPassedTasks, startTime, randomnessFactor, Optional.of(2)
+            utils, roundTasks, startTime, randomnessFactor, Optional.of(2)
         );
         return circle.getNextTasks();
     }
@@ -115,23 +118,26 @@ public class RepeatStrategyRetryFailed extends BaseRepeatStrategy {
         );
     }
 
-    private RoundStats getRoundStats() {
-        List<Task> notPassedTasks = getNotPassedTasks();
-        long toBeAsked = notPassedTasks.stream().filter(t ->
-                t.getHist().getRecords().isEmpty()
-                    || round > 1 && t.getHist().getRecords().size() == 1
-            )
+    protected RoundStats getRoundStats() {
+        //in all rounds except the first one, each task initially has one history record, see truncateHist()
+        int initialHistLen = round == 1 ? 0 : 1;
+        long toBeAsked = roundTasks.stream()
+            .filter(t -> t.getHist().getRecords().size() <= initialHistLen)
+            .count();
+        long failed = roundTasks.stream()
+            .map(t -> t.getHist().getRecords())
+            .filter(hist -> hist.size() > initialHistLen && !hist.getLast().isPassed())
             .count();
         return RoundStats.builder()
-            .passed(getAllTasks().size() - notPassedTasks.size())
+            .passed(getAllTasks().size() - toBeAsked - failed)
             .toBeAsked(toBeAsked)
-            .failed(notPassedTasks.size() - toBeAsked)
+            .failed(failed)
             .build();
     }
 
     @Builder
     @Getter
-    private static class RoundStats {
+    protected static class RoundStats {
         private final long failed;
         private final long passed;
         private final long toBeAsked;
