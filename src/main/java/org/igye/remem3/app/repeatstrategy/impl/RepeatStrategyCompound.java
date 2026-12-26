@@ -8,16 +8,15 @@ import org.igye.remem3.html.HtmlElem;
 import org.igye.remem3.utils.Exn;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import java.util.Random;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 public class RepeatStrategyCompound extends HtmlBuilder implements RepeatStrategy {
     private final List<RepeatStrategy> childStrategies;
     private final List<Integer> sharesInt;
-    private final List<Pair<Double, Double>> ranges;
     private final ArrayList<Optional<ArrayList<Task>>> selectedTasks;
     private final Random rnd;
     private final boolean hasDailyUniqueCount;
@@ -31,19 +30,9 @@ public class RepeatStrategyCompound extends HtmlBuilder implements RepeatStrateg
                 throw new Exn("Shares must be non-negative, but got %s.".formatted(share));
             }
         });
-        double sum = strategies.stream().map(Pair::getLeft).reduce(0, Integer::sum);
-        if (sum < 1) {
+        if (sharesInt.stream().reduce(0, Integer::sum) < 1) {
             throw new Exn("At least one share must be positive");
         }
-        List<Double> shares = sharesInt.stream().map(i -> i / sum).toList();
-        double prevSum = 0;
-        List<Pair<Double, Double>> ranges = new ArrayList<>();
-        for (int i = 0; i < shares.size(); i++) {
-            Double share = shares.get(i);
-            ranges.add(Pair.of(prevSum, prevSum + share));
-            prevSum += share;
-        }
-        this.ranges = Collections.unmodifiableList(ranges);
         this.selectedTasks = childStrategies.stream()
             .map(RepeatStrategy::getNextTasks)
             .map(opt -> opt.map(ArrayList::new))
@@ -54,44 +43,47 @@ public class RepeatStrategyCompound extends HtmlBuilder implements RepeatStrateg
 
     @Override
     public Optional<List<Task>> getNextTasks() {
-        int checkedCnt = 0;
-        while (true) {
-            if (checkedCnt == childStrategies.size()) {
-                lastStrategyIdx = Optional.empty();
-                if (selectedTasks.stream().allMatch(Optional::isEmpty)) {
-                    return Optional.empty();
-                }
-                return Optional.of(List.of());
-            } else {
-                checkedCnt++;
-                double rndDbl = rnd.nextDouble();
-                int strategyIdx = 0;
-                for (int i = 0; i < ranges.size(); i++) {
-                    Pair<Double, Double> range = ranges.get(i);
-                    if (range.getLeft() <= rndDbl && rndDbl < range.getRight()) {
-                        strategyIdx = i;
-                        break;
-                    }
-                }
-                Optional<ArrayList<Task>> tasksOpt = selectedTasks.get(strategyIdx);
-                if (tasksOpt.isEmpty()) {
-                    continue;
-                }
-                List<Task> tasks = tasksOpt.get();
-                if (tasks.isEmpty()) {
-                    Optional<List<Task>> nextTasks = childStrategies.get(strategyIdx).getNextTasks();
-                    if (nextTasks.isEmpty()) {
-                        selectedTasks.set(strategyIdx, Optional.empty());
-                        continue;
-                    }
+        List<Integer> candidates = IntStream.range(0, childStrategies.size())
+            .filter(this::canBeSelected)
+            .boxed()
+            .collect(Collectors.toCollection(ArrayList::new));
+        while (!candidates.isEmpty()) {
+            Integer strategyIdx = selectRandomStrategy(candidates);
+            List<Task> tasks = selectedTasks.get(strategyIdx).orElseThrow(
+                () -> new Exn("canBeSelected() was expected to eliminate all empty Optionals but it didn't.")
+            );
+            if (tasks.isEmpty()) {
+                Optional<List<Task>> nextTasks = childStrategies.get(strategyIdx).getNextTasks();
+                if (nextTasks.isEmpty()) {
+                    selectedTasks.set(strategyIdx, Optional.empty());
+                } else {
                     tasks.addAll(nextTasks.get());
                 }
-                if (!tasks.isEmpty()) {
-                    lastStrategyIdx = Optional.of(strategyIdx);
-                    return Optional.of(List.of(tasks.removeFirst()));
-                }
+            }
+            if (!tasks.isEmpty()) {
+                lastStrategyIdx = Optional.of(strategyIdx);
+                return Optional.of(List.of(tasks.removeFirst()));
+            }
+            candidates.remove(strategyIdx);
+        }
+        lastStrategyIdx = Optional.empty();
+        boolean completed = IntStream.range(0, childStrategies.size()).noneMatch(this::canBeSelected);
+        return completed ? Optional.empty() : Optional.of(List.of());
+    }
+
+    private boolean canBeSelected(int strategyIdx) {
+        return sharesInt.get(strategyIdx) > 0 && selectedTasks.get(strategyIdx).isPresent();
+    }
+
+    private Integer selectRandomStrategy(List<Integer> candidates) {
+        int rndInt = rnd.nextInt(candidates.stream().mapToInt(sharesInt::get).sum());
+        for (Integer strategyIdx : candidates) {
+            rndInt -= sharesInt.get(strategyIdx);
+            if (rndInt < 0) {
+                return strategyIdx;
             }
         }
+        throw new Exn("Cannot select a strategy.");
     }
 
     @Override
