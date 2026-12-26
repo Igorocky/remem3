@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.ObjectMapper;
 
+import java.io.File;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Duration;
@@ -21,6 +22,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import static java.lang.String.format;
 
@@ -119,9 +121,38 @@ class RepeatStrategyBucketsTest {
         Assertions.assertEquals(Optional.of(Pair.of(2L, 2L)), strategy.getDailyUniqueCount());
     }
 
+    @Test
+    void getNextTasks_prefers_least_recently_used_directory_considering_inactive_tasks() {
+        //given
+        Instant curTime = Instant.parse("2020-06-15T12:00:00Z");
+        var dir1Inactive = makeTask("dir1", curTime.minusSeconds(1));
+        var dir1Active = makeTask("dir1", curTime.minus(10, ChronoUnit.DAYS));
+        var dir2Active = makeTask("dir2", curTime.minus(5, ChronoUnit.DAYS));
+        var dir3Inactive = makeTask("dir3", curTime.minus(1, ChronoUnit.HOURS));
+        var allTasks = List.of(dir1Inactive, dir1Active, dir2Active, dir3Inactive);
+
+        //when, then
+        Assertions.assertEquals(List.of(dir2Active), getNextTasks(curTime, 1, allTasks));
+        Assertions.assertEquals(Set.of(dir1Active, dir2Active), Set.copyOf(getNextTasks(curTime, 5, allTasks)));
+    }
+
+    private List<org.igye.remem3.app.repeatstrategy.Task> getNextTasks(
+        Instant curTime, int batchSize, List<org.igye.remem3.app.repeatstrategy.Task> allTasks
+    ) {
+        return new RepeatStrategyBuckets(
+            new UtilsImpl(new ObjectMapper()), Clock.fixed(curTime, ZoneId.systemDefault()), batchSize, allTasks,
+            Instant.MIN, List.of(Duration.ofDays(1))
+        ).getNextTasks().orElseThrow();
+    }
+
     private org.igye.remem3.app.repeatstrategy.Task makeTask(Instant... histTimes) {
+        return makeTask("dir", histTimes);
+    }
+
+    private org.igye.remem3.app.repeatstrategy.Task makeTask(String dir, Instant... histTimes) {
         String taskType = Card.FillGaps.builder().build().getTaskTypes().getFirst().getCode();
         Card.FillGaps card = Card.FillGaps.builder()
+            .file(Optional.of(new File(dir, "test.fg.card")))
             .history(
                 Arrays.stream(histTimes)
                     .map(time -> org.igye.remem3.app.dto.HistRec.builder()

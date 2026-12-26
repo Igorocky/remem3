@@ -26,6 +26,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Collectors;
 
@@ -77,7 +78,7 @@ public class RepeatStrategyBuckets extends BaseRepeatStrategy {
         }
         List<TaskDto> allTasks = getTaskDtos();
         ArrayList<TaskDto> activeTasks = getPreferredActiveTasks(allTasks);
-        ArrayList<String> preferredDirs = getPreferredDirs(activeTasks);
+        ArrayList<String> preferredDirs = getPreferredDirs(allTasks);
         List<TaskDto> selectedTasks = selectActiveTasksToRepeat(activeTasks, preferredDirs, batchSize);
         Collections.shuffle(selectedTasks);
         return Optional.of(selectedTasks.stream().map(TaskDto::getTask).toList());
@@ -235,8 +236,14 @@ public class RepeatStrategyBuckets extends BaseRepeatStrategy {
             .collect(Collectors.toCollection(ArrayList::new));
     }
 
-    private ArrayList<String> getPreferredDirs(List<TaskDto> activeTasks) {
-        Map<String, Instant> dirToLastTime = activeTasks.stream()
+    private ArrayList<String> getPreferredDirs(List<TaskDto> allTasks) {
+        Set<String> dirsWithActiveTasks = allTasks.stream()
+            .filter(TaskDto::isActive)
+            .map(TaskDto::getDir)
+            .collect(Collectors.toSet());
+        //inactive tasks are also considered because the most recently repeated tasks are usually inactive
+        Map<String, Instant> dirToLastTime = allTasks.stream()
+            .filter(task -> dirsWithActiveTasks.contains(task.getDir()))
             .collect(Collectors.toMap(
                 TaskDto::getDir,
                 TaskDto::getLastTime,
