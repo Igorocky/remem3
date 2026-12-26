@@ -165,7 +165,7 @@ public class RepeatStrategyBuckets extends BaseRepeatStrategy {
 
     @Override
     public Optional<Pair<Long, Long>> getDailyUniqueCount() {
-        Instant startOfDay = Instant.now().atZone(java.time.ZoneId.systemDefault())
+        Instant startOfDay = clock.instant().atZone(java.time.ZoneId.systemDefault())
             .truncatedTo(java.time.temporal.ChronoUnit.DAYS).toInstant();
         long actualDailyUniqueCount = getAllTasks().stream()
             .filter(t -> t.getHist().getRecords().stream().anyMatch(h -> !h.getTime().isBefore(startOfDay)))
