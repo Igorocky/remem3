@@ -119,8 +119,14 @@ public class RepeatStrategyCircle extends BaseRepeatStrategy {
     private ProgressInfo calcRoundProgress(boolean historyUpdated, Stats stats) {
         int minHistLen = stats.getMinHistLen();
         int numOfTasksWithMinHistLen = stats.getTasksWithMinHistLen().size();
-        //numOfTasksWithMinHistLen == 0 this will be at the end of the last round
-        int round = historyUpdated && (numOfTasksWithMinHistLen == getAllTasks().size() || numOfTasksWithMinHistLen == 0)
+        if (numOfTasksWithMinHistLen == 0) {
+            //all rounds are completed or there are no tasks
+            return ProgressInfo.builder()
+                .round(numOfRounds.orElse(1))
+                .roundProgress(getAllTasks().size())
+                .build();
+        }
+        int round = historyUpdated && numOfTasksWithMinHistLen == getAllTasks().size()
             ? minHistLen
             : minHistLen + 1;
         int roundProgress;
