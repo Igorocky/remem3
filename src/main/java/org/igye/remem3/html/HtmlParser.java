@@ -19,8 +19,10 @@ public class HtmlParser extends HtmlBuilder {
     public static final String TABLE_CLASS = "html-output-table";
 
     private static final Set<String> ALLOWED_TAGS = Set.of(
-        "table", "caption", "thead", "tbody", "tfoot", "tr", "th", "td", "br", "b", "i", "code"
+        "table", "caption", "thead", "tbody", "tfoot", "tr", "th", "td", "br", "b", "i", "code",
+        "ul", "ol", "li", "span", "div", "hr"
     );
+    private static final Set<String> VOID_TAGS = Set.of("br", "hr");
     private static final Predicate<String> SPAN_VALIDATOR = Pattern.compile("[1-9]\\d{0,2}").asMatchPredicate();
     private static final Map<String, Predicate<String>> ALLOWED_ATTRS = Map.of(
         "colspan", SPAN_VALIDATOR,
@@ -65,8 +67,8 @@ public class HtmlParser extends HtmlBuilder {
         if (!ALLOWED_TAGS.contains(tag)) {
             throw new Exn("Unsupported HTML element <%s>.".formatted(tag));
         }
-        //br must not have the closing tag, all other tags must always have it
-        HtmlTag res = "br".equals(tag) ? br() : h(tag, convertNodes(element.childNodes()));
+        //void tags must not have the closing tag, all other tags must always have it
+        HtmlTag res = VOID_TAGS.contains(tag) ? h(tag) : h(tag, convertNodes(element.childNodes()));
         for (Attribute attr : element.attributes()) {
             validateAttr(attr);
             res.attr(attr.getKey(), attr.getValue());

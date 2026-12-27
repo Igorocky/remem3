@@ -59,6 +59,22 @@ class HtmlParserTest {
     }
 
     @Test
+    void parse_deeply_nested_lists_and_divs_does_not_overflow_stack() {
+        int depth = 20_000;
+        List.of(
+            "<div>".repeat(depth) + "A" + "</div>".repeat(depth),
+            "<span>".repeat(depth) + "A" + "</span>".repeat(depth),
+            "<ul><li>".repeat(depth) + "A" + "</li></ul>".repeat(depth)
+        ).forEach(html -> {
+            try {
+                parser.parse(html).toString();
+            } catch (Exn _) {
+                //a rejection is fine too
+            }
+        });
+    }
+
+    @Test
     void parse_text_around_table() {
         assertParsed(
             "Before\n  1\n<table class=\"html-output-table\"><tbody><tr><td>A</td></tr></tbody></table>\nAfter",
@@ -87,6 +103,46 @@ class HtmlParserTest {
     }
 
     @Test
+    void parse_lists() {
+        assertParsed(
+            "<ul>\n  <li>a <b>b</b></li>\n  <li></li>\n</ul>",
+            "<ul>\n  <li>a <b>b</b></li>\n  <li></li>\n</ul>"
+        );
+        assertParsed("<ol><li>a</li><li>b</li></ol>", "<OL><li>a</li><li>b</li></OL>");
+        assertParsed(
+            "<ol><li>a<ul><li>b</li><li>c</li></ul></li><li>d</li></ol>",
+            "<ol><li>a<ul><li>b</li><li>c</li></ul></li><li>d</li></ol>"
+        );
+    }
+
+    @Test
+    void parse_adds_missing_closing_li() {
+        assertParsed("<ul><li>a</li><li>b</li></ul>", "<ul><li>a<li>b</ul>");
+    }
+
+    @Test
+    void parse_span_and_div() {
+        assertParsed(
+            "a<span>b</span>c<div>d <span></span><div>e &lt; f</div></div><div></div>",
+            "a<span>b</span>c<div>d <span></span><div>e &lt; f</div></div><div></div>"
+        );
+    }
+
+    @Test
+    void parse_horizontal_line() {
+        assertParsed("a<hr/>b<hr/><div>c<hr/></div>", "a<hr>b<hr/><div>c<hr></div>");
+    }
+
+    @Test
+    void parse_lists_and_blocks_inside_cell() {
+        assertParsed(
+            "<table class=\"html-output-table\"><tbody><tr>"
+                + "<td><ul><li>a</li></ul><hr/><div><span>b</span></div></td></tr></tbody></table>",
+            "<table><tr><td><ul><li>a</li></ul><hr><div><span>b</span></div></td></tr></table>"
+        );
+    }
+
+    @Test
     void parse_escapes_text() {
         assertParsed(
             "<table class=\"html-output-table\"><tbody><tr>"
@@ -108,7 +164,16 @@ class HtmlParserTest {
             "<i style='color:red'>A</i>",
             "<code class='c'>A</code>",
             "<br onclick='alert(1)'>",
+            "<ul onclick='alert(1)'><li>A</li></ul>",
+            "<ol style='color:red'><li>A</li></ol>",
+            "<ul><li class='c'>A</li></ul>",
+            "<span style='color:red'>A</span>",
+            "<div onclick='alert(1)'>A</div>",
+            "<hr onclick='alert(1)'>",
             "<b><script>alert(1)</script></b>",
+            "<ul><li><script>alert(1)</script></li></ul>",
+            "<div><img src=x onerror=alert(1)></div>",
+            "<span><a href='javascript:alert(1)'>A</a></span>",
             "<code><img src=x onerror=alert(1)></code>",
             "<strong>A</strong>",
             "<table><tr><td><svg onload=alert(1)></svg></td></tr></table>",
@@ -147,7 +212,16 @@ class HtmlParserTest {
             "<b>A",
             "A</b>",
             "<b><i>A</b></i>",
-            "A</br>B"
+            "A</br>B",
+            "<ul><li>A</li>",
+            "<ul><li>A</li></ol>",
+            "A</li>",
+            "<div>A",
+            "A</div>",
+            "<div/>",
+            "<span>A",
+            "<div><span>A</div></span>",
+            "A</hr>B"
         ).forEach(this::assertFails);
     }
 
