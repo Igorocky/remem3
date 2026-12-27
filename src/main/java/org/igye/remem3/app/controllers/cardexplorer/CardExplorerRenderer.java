@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.RegExUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.tuple.Pair;
+import org.igye.remem3.app.FormattedTextRenderer;
 import org.igye.remem3.app.components.DirSelectorCmp;
 import org.igye.remem3.app.dto.Card;
 import org.igye.remem3.app.dto.fillgaps.TextPart;
@@ -49,6 +50,8 @@ public class CardExplorerRenderer extends HtmlBuilder implements StateRenderer<C
     public static final String ACT_DELETE_CARD = "CardExplorer_ACT_DELETE_CARD";
     public static final String ACT_ADD_CARD_ABOVE = "CardExplorer_ACT_ADD_CARD_ABOVE";
     public static final String ACT_ADD_CARD_BELOW = "CardExplorer_ACT_ADD_CARD_BELOW";
+
+    private final FormattedTextRenderer formattedTextRenderer = new FormattedTextRenderer();
 
     @Override
     public HtmlElem render(CardExplorerState st) {
@@ -253,7 +256,9 @@ public class CardExplorerRenderer extends HtmlBuilder implements StateRenderer<C
                 ),
                 rndPropValue(
                     card, EditableProp.TRANSLATE_TEXT1,
-                    div("background:rgb(250, 241, 177);border-radius:5px", pre(text(card.getText1()))),
+                    div("background:rgb(250, 241, 177);border-radius:5px", formattedTextRenderer.render(
+                        card.getText1(), card.getText1OutputFormat()
+                    )),
                     editable, propEdit
                 )
             )
@@ -271,7 +276,9 @@ public class CardExplorerRenderer extends HtmlBuilder implements StateRenderer<C
                 ),
                 rndPropValue(
                     card, EditableProp.TRANSLATE_TEXT2,
-                    div("background:rgb(247, 244, 223);border-radius:5px", pre(text(card.getText2()))),
+                    div("background:rgb(247, 244, 223);border-radius:5px", formattedTextRenderer.render(
+                        card.getText2(), card.getText2OutputFormat()
+                    )),
                     editable, propEdit
                 )
             )

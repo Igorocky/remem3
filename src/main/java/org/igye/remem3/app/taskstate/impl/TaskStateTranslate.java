@@ -4,8 +4,10 @@ import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Strings;
 import org.igye.remem3.app.CardUtils;
+import org.igye.remem3.app.FormattedTextRenderer;
 import org.igye.remem3.app.dto.Card;
 import org.igye.remem3.app.dto.HistRec;
+import org.igye.remem3.app.dto.OutputFormat;
 import org.igye.remem3.app.dto.RepeatStrategyType;
 import org.igye.remem3.app.dto.TaskType;
 import org.igye.remem3.app.taskstate.TaskResult;
@@ -32,6 +34,7 @@ public class TaskStateTranslate extends HtmlBuilder implements TaskState {
     protected static final String ACT_COMPLETE_TASK = "TaskStateTranslate_ACT_COMPLETE_TASK";
     protected static final String ACT_COMPLETE_TASK_WITH_MARK = "TaskStateTranslate_ACT_COMPLETE_TASK_WITH_MARK";
 
+    private final FormattedTextRenderer formattedTextRenderer = new FormattedTextRenderer();
     private final Clock clock;
     private final Utils utils;
     private final Card.Translate card;
@@ -39,9 +42,11 @@ public class TaskStateTranslate extends HtmlBuilder implements TaskState {
     private final RepeatStrategyType taskSelectedByStrategy;
     private final List<String> cardErrors;
     private final String textToTranslate;
+    private final OutputFormat textToTranslateFormat;
     private final String example;
     private final String example2;
     private final String expAnswer;
+    private final OutputFormat expAnswerFormat;
     private final boolean exactMatch;
 
     private boolean hasMissingAnswer;
@@ -65,23 +70,29 @@ public class TaskStateTranslate extends HtmlBuilder implements TaskState {
         cardErrors = new ArrayList<>(cardUtils.validateCard(card));
         if (CollectionUtils.isNotEmpty(cardErrors)) {
             textToTranslate = null;
+            textToTranslateFormat = null;
             example = null;
             example2 = null;
             expAnswer = null;
+            expAnswerFormat = null;
             exactMatch = false;
             return;
         }
         if (card.getLang1().equals(taskType.getLangFrom()) && card.getLang2().equals(taskType.getLangTo())) {
             textToTranslate = card.getText1();
+            textToTranslateFormat = card.getText1OutputFormat();
             example = card.getExample1();
             example2 = card.getExample2();
             expAnswer = card.getText2().replace("\r", "");
+            expAnswerFormat = card.getText2OutputFormat();
             exactMatch = card.isExactMatch2();
         } else if (card.getLang2().equals(taskType.getLangFrom()) && card.getLang1().equals(taskType.getLangTo())) {
             textToTranslate = card.getText2();
+            textToTranslateFormat = card.getText2OutputFormat();
             example = card.getExample2();
             example2 = card.getExample1();
             expAnswer = card.getText1().replace("\r", "");
+            expAnswerFormat = card.getText1OutputFormat();
             exactMatch = card.isExactMatch1();
         } else {
             cardErrors.add(format(
@@ -89,9 +100,11 @@ public class TaskStateTranslate extends HtmlBuilder implements TaskState {
                 taskType.getLangFrom(), taskType.getLangTo(), card.getLang1(), card.getLang2()
             ));
             textToTranslate = null;
+            textToTranslateFormat = null;
             example = null;
             example2 = null;
             expAnswer = null;
+            expAnswerFormat = null;
             exactMatch = false;
         }
     }
@@ -193,7 +206,7 @@ public class TaskStateTranslate extends HtmlBuilder implements TaskState {
         return frag(
             div(text(format("%s -> %s", taskType.getLangFrom(), taskType.getLangTo()))),
             br(),
-            div(pre(text(textToTranslate))),
+            div(formattedTextRenderer.render(textToTranslate, textToTranslateFormat)),
             br(),
             div(rndUserAnswer()),
             br(),
@@ -232,7 +245,7 @@ public class TaskStateTranslate extends HtmlBuilder implements TaskState {
         List<HtmlElem> content = new ArrayList<>();
         if (showAnswer) {
             content.add(h4(text("Answer")));
-            content.add(pre(text(expAnswer)));
+            content.add(formattedTextRenderer.render(expAnswer, expAnswerFormat));
         }
         if (showAnswer || showExample) {
             if (StringUtils.isNotBlank(example)) {

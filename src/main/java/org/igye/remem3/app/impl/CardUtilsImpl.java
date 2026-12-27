@@ -11,12 +11,14 @@ import org.igye.remem3.app.Settings;
 import org.igye.remem3.app.controllers.newcard.CardDto;
 import org.igye.remem3.app.dto.Card;
 import org.igye.remem3.app.dto.HistRec;
+import org.igye.remem3.app.dto.OutputFormat;
 import org.igye.remem3.app.dto.RepeatStrategyType;
 import org.igye.remem3.app.dto.fillgaps.TextPart;
 import org.igye.remem3.app.imprt.CardCollectionDto;
 import org.igye.remem3.app.imprt.ChapterDto;
 import org.igye.remem3.app.imprt.QuestionAnswerCardDto;
 import org.igye.remem3.app.imprt.TranslationCardDto;
+import org.igye.remem3.html.HtmlTableParser;
 import org.igye.remem3.utils.Exn;
 import org.igye.remem3.utils.Func;
 import org.igye.remem3.utils.Utils;
@@ -52,11 +54,16 @@ public class CardUtilsImpl implements CardUtils {
     private static final Pattern HIST_PATTERN = Pattern.compile(
         "^(\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z)\\s+(\\S+)\\s+(\\S+)\\s+(\\d+(\\.\\d+)?)(\\s+(.*))?$"
     );
+    private static final Pattern TRANSLATE_TEXT_KEY_PATTERN = Pattern.compile(
+        "(###text[12])(?:\\s+([^:]+)\\s+([=~]))?(?:\\s+:(\\S+))?"
+    );
     private static final String ATTR_LANG = "###lang";
     protected static final String ATTR_LANG_1 = "###lang1";
     protected static final String ATTR_LANG_2 = "###lang2";
     protected static final String ATTR_EXACT_MATCH_1 = "###exact_match1";
     protected static final String ATTR_EXACT_MATCH_2 = "###exact_match2";
+    protected static final String ATTR_OUTPUT_FORMAT_1 = "###output_format1";
+    protected static final String ATTR_OUTPUT_FORMAT_2 = "###output_format2";
     private static final String ATTR_DESCR = "###descr";
     private static final String ATTR_TEXT = "###text";
     protected static final String ATTR_TEXT_1 = "###text1";
@@ -79,6 +86,7 @@ public class CardUtilsImpl implements CardUtils {
 
     private final Utils utils;
     private final Settings settings;
+    private final HtmlTableParser htmlTableParser = new HtmlTableParser();
 
     @Override
     public Card loadCard(File file) {
@@ -470,6 +478,8 @@ public class CardUtilsImpl implements CardUtils {
         String text1 = card.getText1();
         if (StringUtils.isBlank(text1)) {
             res.add("Text1 is not set.");
+        } else {
+            validateOutputFormat("Text1", text1, card.getText1OutputFormat()).ifPresent(res::add);
         }
         String lang2 = card.getLang2();
         if (StringUtils.isBlank(lang2)) {
@@ -480,6 +490,8 @@ public class CardUtilsImpl implements CardUtils {
         String text2 = card.getText2();
         if (StringUtils.isBlank(text2)) {
             res.add("Text2 is not set.");
+        } else {
+            validateOutputFormat("Text2", text2, card.getText2OutputFormat()).ifPresent(res::add);
         }
         if (lang1.equals(lang2)) {
             res.add("Languages must be different.");
@@ -487,6 +499,20 @@ public class CardUtilsImpl implements CardUtils {
             //in repeat strategies
         }
         return res;
+    }
+
+    private Optional<String> validateOutputFormat(String propName, String text, OutputFormat format) {
+        return switch (format) {
+            case PLAIN_TEXT -> Optional.empty();
+            case HTML -> {
+                try {
+                    htmlTableParser.parse(text);
+                    yield Optional.empty();
+                } catch (Exn ex) {
+                    yield Optional.of("%s: %s".formatted(propName, ex.getMessage()));
+                }
+            }
+        };
     }
 
     protected String fillGapsCardToString(Card.FillGaps card) {
@@ -506,8 +532,10 @@ public class CardUtilsImpl implements CardUtils {
     protected String translateCardToString(Card.Translate card) {
         StringBuilder sb = new StringBuilder();
         sb.append(ATTR_TEXT_1).append(" ").append(card.getLang1()).append(" ").append(card.isExactMatch1() ? "=" : "~");
+        appendOutputFormat(sb, card.getText1OutputFormat());
         sb.append("\n").append(card.getText1());
         sb.append("\n\n").append(ATTR_TEXT_2).append(" ").append(card.getLang2()).append(" ").append(card.isExactMatch2() ? "=" : "~");
+        appendOutputFormat(sb, card.getText2OutputFormat());
         sb.append("\n").append(card.getText2());
 
         sb.append("\n\n").append(ATTR_EXAMPLE_1).append("\n").append(nullToEmptyStr(card.getExample1()));
@@ -518,6 +546,12 @@ public class CardUtilsImpl implements CardUtils {
             sb, card.getOrder(), card.getPriority(), card.getCreatedAt(), card.getHistory()
         );
         return sb.toString();
+    }
+
+    private void appendOutputFormat(StringBuilder sb, OutputFormat format) {
+        if (format != OutputFormat.PLAIN_TEXT) {
+            sb.append(" :").append(format.getShortName());
+        }
     }
 
     private void saveAttrs(StringBuilder sb, Map<String, String> attrs) {
@@ -605,10 +639,12 @@ public class CardUtilsImpl implements CardUtils {
             .createdAt(getInstantOpt(props, ATTR_CREATED_AT))
             .lang1(getStr(props, ATTR_LANG_1, "").trim())
             .text1(getStr(props, ATTR_TEXT_1, "").trim())
+            .text1OutputFormat(getOutputFormat(props, ATTR_OUTPUT_FORMAT_1))
             .exactMatch1(getBool(props, ATTR_EXACT_MATCH_1, true))
             .example1(getStr(props, ATTR_EXAMPLE_1, "").trim())
             .lang2(getStr(props, ATTR_LANG_2, "").trim())
             .text2(getStr(props, ATTR_TEXT_2, "").trim())
+            .text2OutputFormat(getOutputFormat(props, ATTR_OUTPUT_FORMAT_2))
             .exactMatch2(getBool(props, ATTR_EXACT_MATCH_2, true))
             .example2(getStr(props, ATTR_EXAMPLE_2, "").trim())
             .notes(getStr(props, ATTR_NOTES, "").trim())
@@ -684,6 +720,11 @@ public class CardUtilsImpl implements CardUtils {
         }
     }
 
+    private OutputFormat getOutputFormat(Map<String, List<String>> props, String propName) {
+        String shortName = getStr(props, propName, "").trim();
+        return shortName.isEmpty() ? OutputFormat.PLAIN_TEXT : OutputFormat.fromShortName(shortName);
+    }
+
     private Optional<Instant> getInstantOpt(Map<String, List<String>> props, String propName) {
         return Optional.ofNullable(
                 props.containsKey(propName)
@@ -749,19 +790,23 @@ public class CardUtilsImpl implements CardUtils {
     }
 
     protected String processComplexKeyForCardTranslate(String key, HashMap<String, List<String>> res) {
-        Pattern pattern = Pattern.compile("(###text[12])\\s+([^:]+)\\s+([=~])");
-        Matcher matcher = pattern.matcher(key);
+        Matcher matcher = TRANSLATE_TEXT_KEY_PATTERN.matcher(key);
         if (!matcher.matches()) {
             return key;
         }
         String newKey = matcher.group(1);
         boolean isText1 = ATTR_TEXT_1.equals(newKey);
-        putKeyVal(res, isText1 ? ATTR_LANG_1 : ATTR_LANG_2, List.of(matcher.group(2)));
-        putKeyVal(
-            res,
-            isText1 ? ATTR_EXACT_MATCH_1 : ATTR_EXACT_MATCH_2,
-            matcher.group(3).equals("=") ? List.of("y") : List.of("n")
-        );
+        if (matcher.group(2) != null) {
+            putKeyVal(res, isText1 ? ATTR_LANG_1 : ATTR_LANG_2, List.of(matcher.group(2)));
+            putKeyVal(
+                res,
+                isText1 ? ATTR_EXACT_MATCH_1 : ATTR_EXACT_MATCH_2,
+                matcher.group(3).equals("=") ? List.of("y") : List.of("n")
+            );
+        }
+        if (matcher.group(4) != null) {
+            putKeyVal(res, isText1 ? ATTR_OUTPUT_FORMAT_1 : ATTR_OUTPUT_FORMAT_2, List.of(matcher.group(4)));
+        }
         return newKey;
     }
 

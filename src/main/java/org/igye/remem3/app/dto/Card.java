@@ -159,6 +159,10 @@ public sealed interface Card permits Card.BaseCard {
         @Getter
         @Setter
         @Builder.Default
+        private OutputFormat text1OutputFormat = OutputFormat.PLAIN_TEXT;
+        @Getter
+        @Setter
+        @Builder.Default
         private boolean exactMatch1 = true;
         @Getter
         @Setter
@@ -171,6 +175,10 @@ public sealed interface Card permits Card.BaseCard {
         @Setter
         @Builder.Default
         private String text2 = "";
+        @Getter
+        @Setter
+        @Builder.Default
+        private OutputFormat text2OutputFormat = OutputFormat.PLAIN_TEXT;
         @Getter
         @Setter
         @Builder.Default
@@ -189,10 +197,12 @@ public sealed interface Card permits Card.BaseCard {
             Translate other = (Translate) card;
             lang1 = other.getLang1();
             text1 = other.getText1();
+            text1OutputFormat = other.getText1OutputFormat();
             exactMatch1 = other.isExactMatch1();
             example1 = other.getExample1();
             lang2 = other.getLang2();
             text2 = other.getText2();
+            text2OutputFormat = other.getText2OutputFormat();
             exactMatch2 = other.isExactMatch2();
             example2 = other.getExample2();
             notes = other.getNotes();

@@ -3,6 +3,7 @@ package org.igye.remem3.app.taskstate.impl;
 import org.igye.remem3.app.Settings;
 import org.igye.remem3.app.dto.Card;
 import org.igye.remem3.app.dto.HistRec;
+import org.igye.remem3.app.dto.OutputFormat;
 import org.igye.remem3.app.dto.TaskType;
 import org.igye.remem3.app.impl.CardUtilsImpl;
 import org.igye.remem3.app.taskstate.TaskResult;
@@ -81,6 +82,37 @@ class TaskStateTranslateTest extends HtmlBuilder {
         clock.plusSeconds(10);
         taskResult = submitCompleteTask(html, state);
         assertTaskResult(taskResult, true, null);
+    }
+
+    @Test
+    void render_uses_output_format_of_each_side() {
+        //given
+        TestClock clock = new TestClock(Instant.parse("2025-07-14T10:03:00Z"));
+        String table = "<table><tr><td>A</td></tr></table>";
+        String escapedTable = "&lt;table&gt;";
+        Card.Translate card = Card.Translate.builder()
+            .lang1("L1").text1(table).exactMatch1(false)
+            .lang2("L2").text2(table).exactMatch2(false).text2OutputFormat(OutputFormat.HTML)
+            .build();
+
+        //when: plain text question, html answer
+        TaskStateTranslate state = new TaskStateTranslate(
+            clock, utils, cards, card, new TaskType.Translate("L1", "L2"), null
+        );
+        String html = state.render().toString();
+        //then
+        Assertions.assertTrue(html.contains(escapedTable));
+        Assertions.assertFalse(html.contains("<td>A</td>"));
+        submitShowAnswer(state.render(), state);
+        Assertions.assertTrue(state.render().toString().contains("<td>A</td>"));
+
+        //when: html question
+        html = new TaskStateTranslate(
+            clock, utils, cards, card, new TaskType.Translate("L2", "L1"), null
+        ).render().toString();
+        //then
+        Assertions.assertTrue(html.contains("<td>A</td>"));
+        Assertions.assertFalse(html.contains(escapedTable));
     }
 
     @Test

@@ -34,3 +34,16 @@ table.vertical-align-top td {
 table.first-col-text-align-right td:first-child {
     text-align: right;
 }
+
+/* The class is repeated to override styles of the outer tables this table may be nested in. */
+table.html-output-table.html-output-table {
+    border-collapse: collapse;
+}
+
+table.html-output-table.html-output-table th,
+table.html-output-table.html-output-table td {
+    border: 1px solid black;
+    padding: 3px 6px;
+    text-align: left;
+    vertical-align: top;
+}

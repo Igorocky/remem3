@@ -3,6 +3,7 @@ package org.igye.remem3.app.impl;
 import org.igye.remem3.app.CardUtils;
 import org.igye.remem3.app.dto.Card;
 import org.igye.remem3.app.dto.HistRec;
+import org.igye.remem3.app.dto.OutputFormat;
 import org.igye.remem3.app.dto.RepeatStrategyType;
 import org.igye.remem3.app.dto.fillgaps.TextPart;
 import org.igye.remem3.utils.Exn;
@@ -536,5 +537,57 @@ class CardUtilsImplTest {
         //then
         Assertions.assertEquals(0, props.size());
         Assertions.assertEquals(expectedNonTextAttrName, newKey);
+    }
+
+    @Test
+    void parseTranslateCard_output_format() {
+        assertOutputFormats("###text1 L1 ~ :html\nA\n###text2 L2 = :html\nB", OutputFormat.HTML, OutputFormat.HTML);
+        assertOutputFormats("###text1 L1 ~ :text\nA\n###text2 L2 =\nB", OutputFormat.PLAIN_TEXT, OutputFormat.PLAIN_TEXT);
+        assertOutputFormats(
+            "###lang1\nL1\n###exact_match1\nn\n###text1\nA\n###lang2\nL2\n###text2 :html\nB",
+            OutputFormat.PLAIN_TEXT, OutputFormat.HTML
+        );
+    }
+
+    private void assertOutputFormats(String cardStr, OutputFormat format1, OutputFormat format2) {
+        CardUtilsImpl cards = new CardUtilsImpl(new UtilsImpl(new ObjectMapper()), SettingsImpl.builder().build());
+        Card.Translate expected = Card.Translate.builder()
+            .lang1("L1").text1("A").exactMatch1(false).text1OutputFormat(format1)
+            .lang2("L2").text2("B").exactMatch2(true).text2OutputFormat(format2)
+            .build();
+        Card parsed = cards.parseTranslateCard(cardStr, Optional.empty());
+        Assertions.assertEquals(expected, parsed);
+        Assertions.assertEquals(
+            expected, cards.parseTranslateCard(cards.translateCardToString(expected), Optional.empty())
+        );
+        Card.Translate copy = Card.Translate.builder().build();
+        copy.copyFrom(parsed);
+        Assertions.assertEquals(expected, copy);
+    }
+
+    @Test
+    void parseTranslateCard_fails_on_unknown_output_format() {
+        CardUtilsImpl cards = new CardUtilsImpl(new UtilsImpl(new ObjectMapper()), SettingsImpl.builder().build());
+        Exn ex = Assertions.assertThrows(
+            Exn.class, () -> cards.parseTranslateCard("###text1 L1 ~ :pdf\nA", Optional.empty())
+        );
+        Assertions.assertEquals("Unsupported output format 'pdf'. Supported formats: text, html.", ex.getMessage());
+    }
+
+    @Test
+    void validateCard_CardTranslate_html() {
+        CardUtilsImpl cards = new CardUtilsImpl(
+            new UtilsImpl(new ObjectMapper()),
+            SettingsImpl.builder().languages(List.of("EN", "PL")).build()
+        );
+        String script = "<script>alert(1)</script>";
+        Card.Translate card = Card.Translate.builder()
+            .lang1("EN").text1("<table><tr><td>A</td></tr></table>").text1OutputFormat(OutputFormat.HTML)
+            .lang2("PL").text2(script)
+            .build();
+        Assertions.assertEquals(List.of(), cards.validateCard(card));
+
+        card.setText2OutputFormat(OutputFormat.HTML);
+        Assertions.assertEquals(List.of("Text2: Unsupported HTML element <script>."), cards.validateCard(card));
     }
 }
