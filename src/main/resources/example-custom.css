@@ -1,0 +1,20 @@
+.card-html table {
+    border-collapse: collapse;
+}
+
+.card-html th,
+.card-html td {
+    border: 1px solid grey;
+    padding: 3px 6px;
+}
+
+.card-html code {
+    background-color: rgba(0, 0, 0, 0.08);
+    border-radius: 3px;
+    padding: 1px 4px;
+}
+
+.card-html span.code {
+    font-family: monospace;
+    background-color: rgba(0, 0, 0, 0.08);
+}
