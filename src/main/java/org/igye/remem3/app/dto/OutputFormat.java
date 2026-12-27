@@ -15,12 +15,14 @@ public enum OutputFormat {
     private final String shortName;
 
     public static OutputFormat fromShortName(String shortName) {
-        return Arrays.stream(values())
-            .filter(format -> format.shortName.equals(shortName))
-            .findFirst()
-            .orElseThrow(() -> new Exn("Unsupported output format '%s'. Supported formats: %s.".formatted(
-                shortName,
-                Arrays.stream(values()).map(OutputFormat::getShortName).collect(Collectors.joining(", "))
-            )));
+        for (OutputFormat format : values()) {
+            if (format.shortName.equals(shortName)) {
+                return format;
+            }
+        }
+        throw new Exn("Unsupported output format '%s'. Supported formats: %s.".formatted(
+            shortName,
+            Arrays.stream(values()).map(OutputFormat::getShortName).collect(Collectors.joining(", "))
+        ));
     }
 }
