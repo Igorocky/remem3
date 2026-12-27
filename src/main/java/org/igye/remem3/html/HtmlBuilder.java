@@ -11,6 +11,8 @@ import java.util.Map;
 import java.util.Objects;
 
 public class HtmlBuilder {
+    public static final String CUSTOM_CSS_PATH = "/custom.css";
+
     protected static final String GREEN = "#0077008a";
     protected static final String RED = "#ff00008f";
     protected static final String ORANGE = "#ffa500a3";
@@ -69,7 +71,9 @@ public class HtmlBuilder {
                 h("meta", Map.of("charset", "UTF-8")),
                 h("title", text(title)),
                 h("script", Map.of("type", "text/javascript", "src", "/remem-utils.js"), text("")),
-                h("link", Map.of("rel", "stylesheet", "href", "/remem.css"))
+                h("link", Map.of("rel", "stylesheet", "href", "/remem.css")),
+                //goes last in order to be able to override the default styles
+                h("link", Map.of("rel", "stylesheet", "href", CUSTOM_CSS_PATH))
             ),
             h("body", children)
         );

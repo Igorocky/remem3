@@ -28,6 +28,7 @@ public class SettingsImpl implements Settings {
     private static final String PROP_CACHE_FILE = "cache_file";
     private static final String PROP_BEANS_FILE = "beans_file";
     private static final String PROP_CARD_EDITOR = "card_editor";
+    private static final String PROP_CUSTOM_CSS_FILE = "custom_css_file";
     private static final String PROP_BUCKET_DELAYS = "bucket_delays";
     private static final String PROP_EXERCISES = "exercises";
     private static final Pattern SPACE_PAT = Pattern.compile("\\s");
@@ -48,6 +49,8 @@ public class SettingsImpl implements Settings {
     private String cardEditor = "";
     @Builder.Default
     private List<String> propsToPassToBeans = List.of();
+    @Builder.Default
+    private String customCssFile = "";
 
     public static Settings load(AppProps props) {
         List<String> languages = props.getLanguages();
@@ -79,6 +82,7 @@ public class SettingsImpl implements Settings {
             .beansFile(checkNotBlank(props.getBeansFile(), PROP_BEANS_FILE))
             .cardEditor(checkNotBlank(props.getCardEditor(), PROP_CARD_EDITOR))
             .propsToPassToBeans(props.getPropsToPassToBeans())
+            .customCssFile(checkFileExistsIfSpecified(props.getCustomCssFile(), PROP_CUSTOM_CSS_FILE))
             .build();
     }
 
@@ -181,6 +185,14 @@ public class SettingsImpl implements Settings {
             throw new Exn("The '%s' property must not be blank.".formatted(propName));
         }
         return value;
+    }
+
+    private static String checkFileExistsIfSpecified(String path, String propName) {
+        String res = StringUtils.defaultString(path).trim();
+        if (!res.isEmpty() && !new File(res).isFile()) {
+            throw new Exn("The file specified in the '%s' property does not exist: %s".formatted(propName, res));
+        }
+        return res;
     }
 
     private static List<String> trimAndSkipEmpty(List<String> list) {

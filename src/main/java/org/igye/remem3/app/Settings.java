@@ -18,4 +18,9 @@ public interface Settings {
     String getCardEditor();
 
     List<String> getPropsToPassToBeans();
+
+    /**
+     * Returns an empty string if the custom CSS file is not specified.
+     */
+    String getCustomCssFile();
 }

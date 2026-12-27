@@ -267,6 +267,11 @@ public class DataMigrationMain {
             public List<String> getPropsToPassToBeans() {
                 throw new NotImplemented();
             }
+
+            @Override
+            public String getCustomCssFile() {
+                return "";
+            }
         };
     }
 }
