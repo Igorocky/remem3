@@ -481,6 +481,9 @@ public class CardUtilsImpl implements CardUtils {
         } else {
             validateOutputFormat("Text1", text1, card.getText1OutputFormat()).ifPresent(res::add);
         }
+        if (card.isExactMatch1() && card.getText1OutputFormat() != OutputFormat.PLAIN_TEXT) {
+            res.add("Text1: Exact match (=) can be used with the text format only.");
+        }
         String lang2 = card.getLang2();
         if (StringUtils.isBlank(lang2)) {
             res.add("Language2 is not set.");
@@ -492,6 +495,9 @@ public class CardUtilsImpl implements CardUtils {
             res.add("Text2 is not set.");
         } else {
             validateOutputFormat("Text2", text2, card.getText2OutputFormat()).ifPresent(res::add);
+        }
+        if (card.isExactMatch2() && card.getText2OutputFormat() != OutputFormat.PLAIN_TEXT) {
+            res.add("Text2: Exact match (=) can be used with the text format only.");
         }
         if (lang1.equals(lang2)) {
             res.add("Languages must be different.");
@@ -640,12 +646,12 @@ public class CardUtilsImpl implements CardUtils {
             .lang1(getStr(props, ATTR_LANG_1, "").trim())
             .text1(getStr(props, ATTR_TEXT_1, "").trim())
             .text1OutputFormat(getOutputFormat(props, ATTR_TEXT_1_FORMAT))
-            .exactMatch1(getBool(props, ATTR_EXACT_MATCH_1, true))
+            .exactMatch1(getBool(props, ATTR_EXACT_MATCH_1, false))
             .example1(getStr(props, ATTR_EXAMPLE_1, "").trim())
             .lang2(getStr(props, ATTR_LANG_2, "").trim())
             .text2(getStr(props, ATTR_TEXT_2, "").trim())
             .text2OutputFormat(getOutputFormat(props, ATTR_TEXT_2_FORMAT))
-            .exactMatch2(getBool(props, ATTR_EXACT_MATCH_2, true))
+            .exactMatch2(getBool(props, ATTR_EXACT_MATCH_2, false))
             .example2(getStr(props, ATTR_EXAMPLE_2, "").trim())
             .notes(getStr(props, ATTR_NOTES, "").trim())
             .history(parseHistory(props.computeIfAbsent(ATTR_HIST, _ -> List.of())))

@@ -541,19 +541,24 @@ class CardUtilsImplTest {
 
     @Test
     void parseTranslateCard_output_format() {
-        assertOutputFormats("###text1 L1 ~ :html\nA\n###text2 L2 = :html\nB", OutputFormat.HTML, OutputFormat.HTML);
-        assertOutputFormats("###text1 L1 ~ :text\nA\n###text2 L2 =\nB", OutputFormat.PLAIN_TEXT, OutputFormat.PLAIN_TEXT);
+        assertOutputFormats("###text1 L1 ~ :html\nA\n###text2 L2 = :html\nB", OutputFormat.HTML, OutputFormat.HTML, true);
+        assertOutputFormats("###text1 L1 ~ :text\nA\n###text2 L2 =\nB", OutputFormat.PLAIN_TEXT, OutputFormat.PLAIN_TEXT, true);
         assertOutputFormats(
             "###lang1\nL1\n###exact_match1\nn\n###text1\nA\n###lang2\nL2\n###text2 :html\nB",
-            OutputFormat.PLAIN_TEXT, OutputFormat.HTML
+            OutputFormat.PLAIN_TEXT, OutputFormat.HTML, false
+        );
+        assertOutputFormats(
+            "###text1 L1 ~\nA\n###lang2\nL2\n###text2\nB", OutputFormat.PLAIN_TEXT, OutputFormat.PLAIN_TEXT, true
         );
     }
 
-    private void assertOutputFormats(String cardStr, OutputFormat format1, OutputFormat format2) {
+    private void assertOutputFormats(
+        String cardStr, OutputFormat format1, OutputFormat format2, boolean exactMatch2
+    ) {
         CardUtilsImpl cards = new CardUtilsImpl(new UtilsImpl(new ObjectMapper()), SettingsImpl.builder().build());
         Card.Translate expected = Card.Translate.builder()
             .lang1("L1").text1("A").exactMatch1(false).text1OutputFormat(format1)
-            .lang2("L2").text2("B").exactMatch2(true).text2OutputFormat(format2)
+            .lang2("L2").text2("B").exactMatch2(exactMatch2).text2OutputFormat(format2)
             .build();
         Card parsed = cards.parseTranslateCard(cardStr, Optional.empty());
         Assertions.assertEquals(expected, parsed);
@@ -582,12 +587,23 @@ class CardUtilsImplTest {
         );
         String script = "<script>alert(1)</script>";
         Card.Translate card = Card.Translate.builder()
-            .lang1("EN").text1("<table><tr><td>A</td></tr></table>").text1OutputFormat(OutputFormat.HTML)
-            .lang2("PL").text2(script)
+            .lang1("EN").text1("<table><tr><td>A</td></tr></table>").exactMatch1(false).text1OutputFormat(OutputFormat.HTML)
+            .lang2("PL").text2(script).exactMatch2(false)
             .build();
         Assertions.assertEquals(List.of(), cards.validateCard(card));
 
         card.setText2OutputFormat(OutputFormat.HTML);
         Assertions.assertEquals(List.of("Text2: Unsupported HTML element <script>."), cards.validateCard(card));
+
+        card.setText2("abc");
+        card.setExactMatch1(true);
+        card.setExactMatch2(true);
+        Assertions.assertEquals(
+            List.of(
+                "Text1: Exact match (=) cannot be used with the html format, use ~ instead.",
+                "Text2: Exact match (=) cannot be used with the html format, use ~ instead."
+            ),
+            cards.validateCard(card)
+        );
     }
 }

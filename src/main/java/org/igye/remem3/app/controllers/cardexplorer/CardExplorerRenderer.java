@@ -7,6 +7,7 @@ import org.apache.commons.lang3.tuple.Pair;
 import org.igye.remem3.app.FormattedTextRenderer;
 import org.igye.remem3.app.components.DirSelectorCmp;
 import org.igye.remem3.app.dto.Card;
+import org.igye.remem3.app.dto.OutputFormat;
 import org.igye.remem3.app.dto.fillgaps.TextPart;
 import org.igye.remem3.app.state.StateRenderer;
 import org.igye.remem3.html.HtmlBuilder;
@@ -252,7 +253,7 @@ public class CardExplorerRenderer extends HtmlBuilder implements StateRenderer<C
             rndCardSection(
                 rndLangAndExactMatch(
                     card, 1, rndPropName(card, EditableProp.TRANSLATE_TEXT1, card.getLang1(), editable, propEdit),
-                    card.isExactMatch1(), editable
+                    card.isExactMatch1(), card.getText1OutputFormat(), editable
                 ),
                 rndPropValue(
                     card, EditableProp.TRANSLATE_TEXT1,
@@ -272,7 +273,7 @@ public class CardExplorerRenderer extends HtmlBuilder implements StateRenderer<C
             rndCardSection(
                 rndLangAndExactMatch(
                     card, 2, rndPropName(card, EditableProp.TRANSLATE_TEXT2, card.getLang2(), editable, propEdit),
-                    card.isExactMatch2(), editable
+                    card.isExactMatch2(), card.getText2OutputFormat(), editable
                 ),
                 rndPropValue(
                     card, EditableProp.TRANSLATE_TEXT2,
@@ -323,10 +324,12 @@ public class CardExplorerRenderer extends HtmlBuilder implements StateRenderer<C
     }
 
     private HtmlElem rndLangAndExactMatch(
-        Card.Translate card, int side, HtmlElem lang, boolean exactMatch, boolean editable
+        Card.Translate card, int side, HtmlElem lang, boolean exactMatch, OutputFormat format, boolean editable
     ) {
         String sign = exactMatch ? "=" : "~";
-        if (!editable || card.getFile().isEmpty()) {
+        //exact match cannot be turned on for html
+        boolean canToggle = exactMatch || format != OutputFormat.HTML;
+        if (!editable || !canToggle || card.getFile().isEmpty()) {
             return frag(lang, text(" " + sign));
         }
         return frag(
