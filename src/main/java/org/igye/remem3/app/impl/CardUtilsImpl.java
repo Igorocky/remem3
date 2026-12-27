@@ -62,8 +62,8 @@ public class CardUtilsImpl implements CardUtils {
     protected static final String ATTR_LANG_2 = "###lang2";
     protected static final String ATTR_EXACT_MATCH_1 = "###exact_match1";
     protected static final String ATTR_EXACT_MATCH_2 = "###exact_match2";
-    protected static final String ATTR_OUTPUT_FORMAT_1 = "###output_format1";
-    protected static final String ATTR_OUTPUT_FORMAT_2 = "###output_format2";
+    protected static final String ATTR_TEXT_1_FORMAT = "###text1_format";
+    protected static final String ATTR_TEXT_2_FORMAT = "###text2_format";
     private static final String ATTR_DESCR = "###descr";
     private static final String ATTR_TEXT = "###text";
     protected static final String ATTR_TEXT_1 = "###text1";
@@ -639,12 +639,12 @@ public class CardUtilsImpl implements CardUtils {
             .createdAt(getInstantOpt(props, ATTR_CREATED_AT))
             .lang1(getStr(props, ATTR_LANG_1, "").trim())
             .text1(getStr(props, ATTR_TEXT_1, "").trim())
-            .text1OutputFormat(getOutputFormat(props, ATTR_OUTPUT_FORMAT_1))
+            .text1OutputFormat(getOutputFormat(props, ATTR_TEXT_1_FORMAT))
             .exactMatch1(getBool(props, ATTR_EXACT_MATCH_1, true))
             .example1(getStr(props, ATTR_EXAMPLE_1, "").trim())
             .lang2(getStr(props, ATTR_LANG_2, "").trim())
             .text2(getStr(props, ATTR_TEXT_2, "").trim())
-            .text2OutputFormat(getOutputFormat(props, ATTR_OUTPUT_FORMAT_2))
+            .text2OutputFormat(getOutputFormat(props, ATTR_TEXT_2_FORMAT))
             .exactMatch2(getBool(props, ATTR_EXACT_MATCH_2, true))
             .example2(getStr(props, ATTR_EXAMPLE_2, "").trim())
             .notes(getStr(props, ATTR_NOTES, "").trim())
@@ -805,7 +805,7 @@ public class CardUtilsImpl implements CardUtils {
             );
         }
         if (matcher.group(4) != null) {
-            putKeyVal(res, isText1 ? ATTR_OUTPUT_FORMAT_1 : ATTR_OUTPUT_FORMAT_2, List.of(matcher.group(4)));
+            putKeyVal(res, isText1 ? ATTR_TEXT_1_FORMAT : ATTR_TEXT_2_FORMAT, List.of(matcher.group(4)));
         }
         return newKey;
     }
