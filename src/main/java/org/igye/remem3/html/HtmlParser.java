@@ -21,7 +21,7 @@ import java.util.regex.Pattern;
  * The source HTML is never passed to the output. The result is built from scratch out of the allowed elements,
  * so all texts and attribute values are escaped. Anything which is not explicitly allowed causes an exception.
  */
-public class HtmlTableParser extends HtmlBuilder {
+public class HtmlParser extends HtmlBuilder {
     public static final String TABLE_CLASS = "html-output-table";
 
     private static final String ROOT = "";

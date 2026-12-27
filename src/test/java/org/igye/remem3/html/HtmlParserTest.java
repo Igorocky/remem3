@@ -6,8 +6,8 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
-class HtmlTableParserTest {
-    private final HtmlTableParser parser = new HtmlTableParser();
+class HtmlParserTest {
+    private final HtmlParser parser = new HtmlParser();
 
     @Test
     void parse_table() {

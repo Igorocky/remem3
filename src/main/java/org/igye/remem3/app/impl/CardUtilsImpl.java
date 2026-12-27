@@ -18,7 +18,7 @@ import org.igye.remem3.app.imprt.CardCollectionDto;
 import org.igye.remem3.app.imprt.ChapterDto;
 import org.igye.remem3.app.imprt.QuestionAnswerCardDto;
 import org.igye.remem3.app.imprt.TranslationCardDto;
-import org.igye.remem3.html.HtmlTableParser;
+import org.igye.remem3.html.HtmlParser;
 import org.igye.remem3.utils.Exn;
 import org.igye.remem3.utils.Func;
 import org.igye.remem3.utils.Utils;
@@ -86,7 +86,7 @@ public class CardUtilsImpl implements CardUtils {
 
     private final Utils utils;
     private final Settings settings;
-    private final HtmlTableParser htmlTableParser = new HtmlTableParser();
+    private final HtmlParser htmlParser = new HtmlParser();
 
     @Override
     public Card loadCard(File file) {
@@ -506,7 +506,7 @@ public class CardUtilsImpl implements CardUtils {
             case PLAIN_TEXT -> Optional.empty();
             case HTML -> {
                 try {
-                    htmlTableParser.parse(text);
+                    htmlParser.parse(text);
                     yield Optional.empty();
                 } catch (Exn ex) {
                     yield Optional.of("%s: %s".formatted(propName, ex.getMessage()));
