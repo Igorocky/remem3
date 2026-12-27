@@ -20,6 +20,8 @@ import static org.igye.remem3.app.controllers.newcard.NewCardRenderer.ACT_CARD_T
 import static org.igye.remem3.app.controllers.newcard.NewCardRenderer.ACT_CARD_TRANSLATE_RESTORE_PREV_EXAMPLE2;
 import static org.igye.remem3.app.controllers.newcard.NewCardRenderer.ACT_CARD_TRANSLATE_RESTORE_PREV_TEXT1;
 import static org.igye.remem3.app.controllers.newcard.NewCardRenderer.ACT_CARD_TRANSLATE_RESTORE_PREV_TEXT2;
+import static org.igye.remem3.app.controllers.newcard.NewCardRenderer.ACT_CARD_TRANSLATE_TOGGLE_PREVIEW_1;
+import static org.igye.remem3.app.controllers.newcard.NewCardRenderer.ACT_CARD_TRANSLATE_TOGGLE_PREVIEW_2;
 import static org.igye.remem3.app.controllers.newcard.NewCardRenderer.ACT_CREATE_CARD;
 import static org.igye.remem3.app.controllers.newcard.NewCardRenderer.PAR_CARD_FILL_GAPS_LANG;
 import static org.igye.remem3.app.controllers.newcard.NewCardRenderer.PAR_CARD_TRANSLATE_EXACT_MATCH_1;
@@ -65,6 +67,10 @@ public class NewCardUpdater extends HtmlBuilder implements StateUpdater<NewCardS
             state = actCardTrRestorePrev(state, CardDto.Translate::getText2, CardDto.Translate::withText2);
         } else if (params.hasParam(ACT_CARD_TRANSLATE_RESTORE_PREV_EXAMPLE2)) {
             state = actCardTrRestorePrev(state, CardDto.Translate::getExample2, CardDto.Translate::withExample2);
+        } else if (params.hasParam(ACT_CARD_TRANSLATE_TOGGLE_PREVIEW_1)) {
+            state = state.withShowPreview1(!state.isShowPreview1());
+        } else if (params.hasParam(ACT_CARD_TRANSLATE_TOGGLE_PREVIEW_2)) {
+            state = state.withShowPreview2(!state.isShowPreview2());
         }
         return state;
     }
@@ -132,7 +138,7 @@ public class NewCardUpdater extends HtmlBuilder implements StateUpdater<NewCardS
     }
 
     private NewCardState clearParamsAfterSave(NewCardState st) {
-        return st.withCard(
+        return st.withShowPreview1(false).withShowPreview2(false).withCard(
             switch (st.getCard()) {
                 case CardDto.FillGaps c -> c.withText("");
                 case CardDto.Translate c -> c.withText1("").withExample1("").withText2("").withExample2("");

@@ -22,6 +22,8 @@ import static org.igye.remem3.app.controllers.newcard.NewCardRenderer.PAR_CARD_T
 import static org.igye.remem3.app.controllers.newcard.NewCardRenderer.PAR_CARD_TRANSLATE_LANG_1;
 import static org.igye.remem3.app.controllers.newcard.NewCardRenderer.PAR_CARD_TRANSLATE_LANG_2;
 import static org.igye.remem3.app.controllers.newcard.NewCardRenderer.PAR_CARD_TRANSLATE_NOTES;
+import static org.igye.remem3.app.controllers.newcard.NewCardRenderer.PAR_CARD_TRANSLATE_SHOW_PREVIEW_1;
+import static org.igye.remem3.app.controllers.newcard.NewCardRenderer.PAR_CARD_TRANSLATE_SHOW_PREVIEW_2;
 import static org.igye.remem3.app.controllers.newcard.NewCardRenderer.PAR_CARD_TRANSLATE_TEXT_1;
 import static org.igye.remem3.app.controllers.newcard.NewCardRenderer.PAR_CARD_TRANSLATE_TEXT_2;
 import static org.igye.remem3.app.controllers.newcard.NewCardRenderer.PAR_CARD_TYPE;
@@ -40,6 +42,8 @@ public class NewCardUtilsImpl implements NewCardUtils {
                 new DirSelectorCmpImpl(settings, cache, PAR_DIR_TO_SAVE_NEW_CARD_TO).setPath(params).setAllowMkDir(true)
             )
             .card(readCardFromParams(params))
+            .showPreview1(params.hasParam(PAR_CARD_TRANSLATE_SHOW_PREVIEW_1))
+            .showPreview2(params.hasParam(PAR_CARD_TRANSLATE_SHOW_PREVIEW_2))
             .build();
     }
 

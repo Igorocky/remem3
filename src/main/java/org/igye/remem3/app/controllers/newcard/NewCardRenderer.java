@@ -2,6 +2,7 @@ package org.igye.remem3.app.controllers.newcard;
 
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.tuple.Pair;
+import org.igye.remem3.app.FormattedTextRenderer;
 import org.igye.remem3.app.Settings;
 import org.igye.remem3.app.components.DirSelectorCmp;
 import org.igye.remem3.app.controllers.cardexplorer.CardExplorerConstructor;
@@ -36,6 +37,8 @@ public class NewCardRenderer extends HtmlBuilder implements StateRenderer<NewCar
     public static final String PAR_CARD_TRANSLATE_FORMAT_2 = "NewCard_PAR_CARD_TRANSLATE_FORMAT_2";
     public static final String PAR_CARD_TRANSLATE_TEXT_2 = "NewCard_PAR_CARD_TRANSLATE_TEXT_2";
     public static final String PAR_CARD_TRANSLATE_EXAMPLE_2 = "NewCard_PAR_CARD_TRANSLATE_EXAMPLE_2";
+    public static final String PAR_CARD_TRANSLATE_SHOW_PREVIEW_1 = "NewCard_PAR_CARD_TRANSLATE_SHOW_PREVIEW_1";
+    public static final String PAR_CARD_TRANSLATE_SHOW_PREVIEW_2 = "NewCard_PAR_CARD_TRANSLATE_SHOW_PREVIEW_2";
     public static final String PAR_CARD_TRANSLATE_NOTES = "NewCard_PAR_CARD_TRANSLATE_NOTES";
 
     public static final String ACT_CREATE_CARD = "NewCard_ACT_CREATE_CARD";
@@ -43,9 +46,12 @@ public class NewCardRenderer extends HtmlBuilder implements StateRenderer<NewCar
     public static final String ACT_CARD_TRANSLATE_RESTORE_PREV_EXAMPLE1 = "NewCard_ACT_CARD_TRANSLATE_RESTORE_PREV_EXAMPLE1";
     public static final String ACT_CARD_TRANSLATE_RESTORE_PREV_TEXT2 = "NewCard_ACT_CARD_TRANSLATE_RESTORE_PREV_TEXT2";
     public static final String ACT_CARD_TRANSLATE_RESTORE_PREV_EXAMPLE2 = "NewCard_ACT_CARD_TRANSLATE_RESTORE_PREV_EXAMPLE2";
+    public static final String ACT_CARD_TRANSLATE_TOGGLE_PREVIEW_1 = "NewCard_ACT_CARD_TRANSLATE_TOGGLE_PREVIEW_1";
+    public static final String ACT_CARD_TRANSLATE_TOGGLE_PREVIEW_2 = "NewCard_ACT_CARD_TRANSLATE_TOGGLE_PREVIEW_2";
 
     private final Settings settings;
     private final CardExplorerConstructor cardExplorerConstructor;
+    private final FormattedTextRenderer formattedTextRenderer = new FormattedTextRenderer();
 
     @Override
     public HtmlElem render(NewCardState st) {
@@ -58,17 +64,17 @@ public class NewCardRenderer extends HtmlBuilder implements StateRenderer<NewCar
                     rndCardType(st.getCard().getType())
                 ),
                 br(),
-                div(rndCard(st.getCard())),
+                div(rndCard(st)),
                 br(),
                 inpSubmit(ACT_CREATE_CARD, "Save").attr("tabindex", "3")
             )
         );
     }
 
-    private HtmlElem rndCard(CardDto cardDto) {
-        return switch (cardDto) {
+    private HtmlElem rndCard(NewCardState st) {
+        return switch (st.getCard()) {
             case CardDto.FillGaps dto -> rndCardFillGaps(dto);
-            case CardDto.Translate dto -> rndCardTranslate(dto);
+            case CardDto.Translate dto -> rndCardTranslate(st, dto);
         };
     }
 
@@ -100,7 +106,7 @@ public class NewCardRenderer extends HtmlBuilder implements StateRenderer<NewCar
         ));
     }
 
-    private HtmlElem rndCardTranslate(CardDto.Translate card) {
+    private HtmlElem rndCardTranslate(NewCardState st, CardDto.Translate card) {
         return table(List.of(
             List.of(
                 text("Language 1"),
@@ -110,14 +116,23 @@ public class NewCardRenderer extends HtmlBuilder implements StateRenderer<NewCar
                         Pair.of("true", text("= (exact match)")),
                         Pair.of("false", text("~ (approximate match)"))
                     )).id(PAR_CARD_TRANSLATE_EXACT_MATCH_1),
-                    rndOutputFormat(card.getText1OutputFormat(), PAR_CARD_TRANSLATE_FORMAT_1)
+                    frag(
+                        rndOutputFormat(card.getText1OutputFormat(), PAR_CARD_TRANSLATE_FORMAT_1),
+                        rndPreviewButton(
+                            card.getText1OutputFormat(), st.isShowPreview1(),
+                            PAR_CARD_TRANSLATE_SHOW_PREVIEW_1, ACT_CARD_TRANSLATE_TOGGLE_PREVIEW_1
+                        )
+                    )
                 )))
             ),
             List.of(
                 rndClickableText("Text 1", ACT_CARD_TRANSLATE_RESTORE_PREV_TEXT1),
-                textarea(PAR_CARD_TRANSLATE_TEXT_1, card.getText1(), 100, 5).attr("autofocus", "")
-                    .attr("tabindex", "1")
-                    .onkeydown(format("toggleExactMatch(event,'%s')", PAR_CARD_TRANSLATE_EXACT_MATCH_1))
+                frag(
+                    textarea(PAR_CARD_TRANSLATE_TEXT_1, card.getText1(), 100, 5).attr("autofocus", "")
+                        .attr("tabindex", "1")
+                        .onkeydown(format("toggleExactMatch(event,'%s')", PAR_CARD_TRANSLATE_EXACT_MATCH_1)),
+                    rndPreview(card.getText1(), card.getText1OutputFormat(), st.isShowPreview1())
+                )
             ),
             List.of(
                 rndClickableText("Example 1", ACT_CARD_TRANSLATE_RESTORE_PREV_EXAMPLE1),
@@ -135,14 +150,23 @@ public class NewCardRenderer extends HtmlBuilder implements StateRenderer<NewCar
                         Pair.of("true", text("= (exact match)")),
                         Pair.of("false", text("~ (approximate match)"))
                     )).id(PAR_CARD_TRANSLATE_EXACT_MATCH_2),
-                    rndOutputFormat(card.getText2OutputFormat(), PAR_CARD_TRANSLATE_FORMAT_2)
+                    frag(
+                        rndOutputFormat(card.getText2OutputFormat(), PAR_CARD_TRANSLATE_FORMAT_2),
+                        rndPreviewButton(
+                            card.getText2OutputFormat(), st.isShowPreview2(),
+                            PAR_CARD_TRANSLATE_SHOW_PREVIEW_2, ACT_CARD_TRANSLATE_TOGGLE_PREVIEW_2
+                        )
+                    )
                 )))
             ),
             List.of(
                 rndClickableText("Text 2", ACT_CARD_TRANSLATE_RESTORE_PREV_TEXT2),
-                textarea(PAR_CARD_TRANSLATE_TEXT_2, card.getText2(), 100, 5)
-                    .attr("tabindex", "2")
-                    .onkeydown(format("toggleExactMatch(event,'%s')", PAR_CARD_TRANSLATE_EXACT_MATCH_2))
+                frag(
+                    textarea(PAR_CARD_TRANSLATE_TEXT_2, card.getText2(), 100, 5)
+                        .attr("tabindex", "2")
+                        .onkeydown(format("toggleExactMatch(event,'%s')", PAR_CARD_TRANSLATE_EXACT_MATCH_2)),
+                    rndPreview(card.getText2(), card.getText2OutputFormat(), st.isShowPreview2())
+                )
             ),
             List.of(
                 rndClickableText("Example 2", ACT_CARD_TRANSLATE_RESTORE_PREV_EXAMPLE2),
@@ -173,7 +197,26 @@ public class NewCardRenderer extends HtmlBuilder implements StateRenderer<NewCar
                 .map(OutputFormat::getShortName)
                 .map(name -> Pair.of(name, text(name)))
                 .toList()
+        ).submitOnChange();
+    }
+
+    private HtmlElem rndPreviewButton(
+        OutputFormat format, boolean showPreview, String showPreviewParamName, String toggleBtnId
+    ) {
+        if (format == OutputFormat.PLAIN_TEXT) {
+            return null;
+        }
+        return frag(
+            showPreview ? inpHidden(showPreviewParamName, "true") : null,
+            inpSubmit(toggleBtnId, showPreview ? "Hide preview" : "Preview")
         );
+    }
+
+    private HtmlElem rndPreview(String text, OutputFormat format, boolean showPreview) {
+        if (format == OutputFormat.PLAIN_TEXT || !showPreview) {
+            return null;
+        }
+        return div("border:1px solid lightgrey;padding:5px;", formattedTextRenderer.render(text, format));
     }
 
     private HtmlElem rndCardType(CardType cardType) {

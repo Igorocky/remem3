@@ -15,4 +15,6 @@ public class NewCardState {
     private final DirSelectorCmp dir;
     private final CardDto prevCard;
     private final CardDto card;
+    private final boolean showPreview1;
+    private final boolean showPreview2;
 }
