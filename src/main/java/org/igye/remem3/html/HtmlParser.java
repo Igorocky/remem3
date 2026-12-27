@@ -1,6 +1,5 @@
 package org.igye.remem3.html;
 
-import org.apache.commons.lang3.StringUtils;
 import org.igye.remem3.utils.Exn;
 import org.jsoup.nodes.Attribute;
 import org.jsoup.nodes.Document;
@@ -10,23 +9,17 @@ import org.jsoup.nodes.TextNode;
 import org.jsoup.parser.ParseError;
 import org.jsoup.parser.Parser;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
 
-/**
- * Parses untrusted HTML which may contain only tables and plain text.
- * The source HTML is never passed to the output. The result is built from scratch out of the allowed elements,
- * so all texts and attribute values are escaped. Anything which is not explicitly allowed causes an exception.
- */
 public class HtmlParser extends HtmlBuilder {
     public static final String TABLE_CLASS = "html-output-table";
 
     private static final Set<String> ALLOWED_TAGS = Set.of(
-        "table", "caption", "thead", "tbody", "tfoot", "tr", "th", "td"
+        "table", "caption", "thead", "tbody", "tfoot", "tr", "th", "td", "br", "b", "i", "code"
     );
     private static final Predicate<String> SPAN_VALIDATOR = Pattern.compile("[1-9]\\d{0,2}").asMatchPredicate();
     private static final Map<String, Predicate<String>> ALLOWED_ATTRS = Map.of(
@@ -43,24 +36,28 @@ public class HtmlParser extends HtmlBuilder {
                 error.getCursorPos(), error.getErrorMessage()
             ));
         }
-        return frag(convertNodes(nodes, true));
+        return convertNodes(nodes);
     }
 
-    private List<HtmlElem> convertNodes(List<Node> nodes, boolean isRoot) {
-        List<HtmlElem> res = new ArrayList<>();
+    /**
+     * Concatenates the converted nodes without separators, because HtmlTag and HtmlFragment put a line break between
+     * their children, and that would add whitespaces which are absent in the source, e.g. in "a<b>b</b>c".
+     * The raw text is safe here because it consists of already escaped elements only.
+     */
+    private HtmlRawText convertNodes(List<Node> nodes) {
+        StringBuilder sb = new StringBuilder();
         for (Node node : nodes) {
-            switch (node) {
-                case TextNode textNode -> {
-                    String text = textNode.getWholeText();
-                    if (StringUtils.isNotBlank(text)) {
-                        res.add(isRoot ? pre(text(StringUtils.strip(text, "\r\n"))) : text(text));
-                    }
-                }
-                case Element element -> res.add(convertElement(element));
-                default -> throw new Exn("Unsupported HTML content: %s.".formatted(node.nodeName()));
-            }
+            sb.append(convertNode(node));
         }
-        return res;
+        return rawText(sb.toString());
+    }
+
+    private HtmlElem convertNode(Node node) {
+        return switch (node) {
+            case TextNode textNode -> text(textNode.getWholeText());
+            case Element element -> convertElement(element);
+            default -> throw new Exn("Unsupported HTML content: %s.".formatted(node.nodeName()));
+        };
     }
 
     private HtmlElem convertElement(Element element) {
@@ -68,9 +65,8 @@ public class HtmlParser extends HtmlBuilder {
         if (!ALLOWED_TAGS.contains(tag)) {
             throw new Exn("Unsupported HTML element <%s>.".formatted(tag));
         }
-        List<HtmlElem> children = convertNodes(element.childNodes(), false);
-        //the empty text makes HtmlTag always render the closing tag
-        HtmlTag res = h(tag, children.isEmpty() ? List.of(text("")) : children);
+        //br must not have the closing tag, all other tags must always have it
+        HtmlTag res = "br".equals(tag) ? br() : h(tag, convertNodes(element.childNodes()));
         for (Attribute attr : element.attributes()) {
             validateAttr(attr);
             res.attr(attr.getKey(), attr.getValue());

@@ -47,3 +47,9 @@ table.html-output-table.html-output-table td {
     text-align: left;
     vertical-align: top;
 }
+
+code {
+    background-color: rgba(0, 0, 0, 0.08);
+    border-radius: 3px;
+    padding: 1px 4px;
+}
