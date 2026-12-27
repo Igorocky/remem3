@@ -24,6 +24,8 @@ import static org.igye.remem3.app.controllers.newcard.NewCardRenderer.ACT_CREATE
 import static org.igye.remem3.app.controllers.newcard.NewCardRenderer.PAR_CARD_FILL_GAPS_LANG;
 import static org.igye.remem3.app.controllers.newcard.NewCardRenderer.PAR_CARD_TRANSLATE_EXACT_MATCH_1;
 import static org.igye.remem3.app.controllers.newcard.NewCardRenderer.PAR_CARD_TRANSLATE_EXACT_MATCH_2;
+import static org.igye.remem3.app.controllers.newcard.NewCardRenderer.PAR_CARD_TRANSLATE_FORMAT_1;
+import static org.igye.remem3.app.controllers.newcard.NewCardRenderer.PAR_CARD_TRANSLATE_FORMAT_2;
 import static org.igye.remem3.app.controllers.newcard.NewCardRenderer.PAR_CARD_TRANSLATE_LANG_1;
 import static org.igye.remem3.app.controllers.newcard.NewCardRenderer.PAR_CARD_TRANSLATE_LANG_2;
 import static org.igye.remem3.app.controllers.newcard.NewCardRenderer.PAR_CARD_TYPE;
@@ -120,8 +122,10 @@ public class NewCardUpdater extends HtmlBuilder implements StateUpdater<NewCardS
             case CardDto.Translate dto -> {
                 cache.put(PAR_CARD_TRANSLATE_LANG_1, dto.getLang1());
                 cache.put(PAR_CARD_TRANSLATE_EXACT_MATCH_1, dto.isExactMatch1());
+                cache.put(PAR_CARD_TRANSLATE_FORMAT_1, dto.getText1OutputFormat().getShortName());
                 cache.put(PAR_CARD_TRANSLATE_LANG_2, dto.getLang2());
                 cache.put(PAR_CARD_TRANSLATE_EXACT_MATCH_2, dto.isExactMatch2());
+                cache.put(PAR_CARD_TRANSLATE_FORMAT_2, dto.getText2OutputFormat().getShortName());
                 yield 1;
             }
         };

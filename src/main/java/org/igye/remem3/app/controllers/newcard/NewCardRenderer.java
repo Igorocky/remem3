@@ -6,6 +6,7 @@ import org.igye.remem3.app.Settings;
 import org.igye.remem3.app.components.DirSelectorCmp;
 import org.igye.remem3.app.controllers.cardexplorer.CardExplorerConstructor;
 import org.igye.remem3.app.dto.CardType;
+import org.igye.remem3.app.dto.OutputFormat;
 import org.igye.remem3.app.state.StateRenderer;
 import org.igye.remem3.html.HtmlBuilder;
 import org.igye.remem3.html.HtmlElem;
@@ -27,10 +28,12 @@ public class NewCardRenderer extends HtmlBuilder implements StateRenderer<NewCar
 
     public static final String PAR_CARD_TRANSLATE_LANG_1 = "NewCard_PAR_CARD_TRANSLATE_LANG_1";
     public static final String PAR_CARD_TRANSLATE_EXACT_MATCH_1 = "NewCard_PAR_CARD_TRANSLATE_EXACT_MATCH_1";
+    public static final String PAR_CARD_TRANSLATE_FORMAT_1 = "NewCard_PAR_CARD_TRANSLATE_FORMAT_1";
     public static final String PAR_CARD_TRANSLATE_TEXT_1 = "NewCard_PAR_CARD_TRANSLATE_TEXT_1";
     public static final String PAR_CARD_TRANSLATE_EXAMPLE_1 = "NewCard_PAR_CARD_TRANSLATE_EXAMPLE_1";
     public static final String PAR_CARD_TRANSLATE_LANG_2 = "NewCard_PAR_CARD_TRANSLATE_LANG_2";
     public static final String PAR_CARD_TRANSLATE_EXACT_MATCH_2 = "NewCard_PAR_CARD_TRANSLATE_EXACT_MATCH_2";
+    public static final String PAR_CARD_TRANSLATE_FORMAT_2 = "NewCard_PAR_CARD_TRANSLATE_FORMAT_2";
     public static final String PAR_CARD_TRANSLATE_TEXT_2 = "NewCard_PAR_CARD_TRANSLATE_TEXT_2";
     public static final String PAR_CARD_TRANSLATE_EXAMPLE_2 = "NewCard_PAR_CARD_TRANSLATE_EXAMPLE_2";
     public static final String PAR_CARD_TRANSLATE_NOTES = "NewCard_PAR_CARD_TRANSLATE_NOTES";
@@ -106,7 +109,8 @@ public class NewCardRenderer extends HtmlBuilder implements StateRenderer<NewCar
                     select(PAR_CARD_TRANSLATE_EXACT_MATCH_1, String.valueOf(card.isExactMatch1()), List.of(
                         Pair.of("true", text("= (exact match)")),
                         Pair.of("false", text("~ (approximate match)"))
-                    )).id(PAR_CARD_TRANSLATE_EXACT_MATCH_1)
+                    )).id(PAR_CARD_TRANSLATE_EXACT_MATCH_1),
+                    rndOutputFormat(card.getText1OutputFormat(), PAR_CARD_TRANSLATE_FORMAT_1)
                 )))
             ),
             List.of(
@@ -130,7 +134,8 @@ public class NewCardRenderer extends HtmlBuilder implements StateRenderer<NewCar
                     select(PAR_CARD_TRANSLATE_EXACT_MATCH_2, String.valueOf(card.isExactMatch2()), List.of(
                         Pair.of("true", text("= (exact match)")),
                         Pair.of("false", text("~ (approximate match)"))
-                    )).id(PAR_CARD_TRANSLATE_EXACT_MATCH_2)
+                    )).id(PAR_CARD_TRANSLATE_EXACT_MATCH_2),
+                    rndOutputFormat(card.getText2OutputFormat(), PAR_CARD_TRANSLATE_FORMAT_2)
                 )))
             ),
             List.of(
@@ -158,6 +163,15 @@ public class NewCardRenderer extends HtmlBuilder implements StateRenderer<NewCar
         return select(paramName, selectedLang,
             settings.getLanguages().stream()
                 .map(lang -> Pair.of(lang, text(lang)))
+                .toList()
+        );
+    }
+
+    private HtmlElem rndOutputFormat(OutputFormat selectedFormat, String paramName) {
+        return select(paramName, selectedFormat.getShortName(),
+            Arrays.stream(OutputFormat.values())
+                .map(OutputFormat::getShortName)
+                .map(name -> Pair.of(name, text(name)))
                 .toList()
         );
     }

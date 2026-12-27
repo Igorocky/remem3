@@ -5,6 +5,7 @@ import org.igye.remem3.app.Cache;
 import org.igye.remem3.app.Settings;
 import org.igye.remem3.app.components.impl.DirSelectorCmpImpl;
 import org.igye.remem3.app.dto.CardType;
+import org.igye.remem3.app.dto.OutputFormat;
 import org.igye.remem3.web.RequestParams;
 
 import java.util.List;
@@ -16,6 +17,8 @@ import static org.igye.remem3.app.controllers.newcard.NewCardRenderer.PAR_CARD_T
 import static org.igye.remem3.app.controllers.newcard.NewCardRenderer.PAR_CARD_TRANSLATE_EXACT_MATCH_2;
 import static org.igye.remem3.app.controllers.newcard.NewCardRenderer.PAR_CARD_TRANSLATE_EXAMPLE_1;
 import static org.igye.remem3.app.controllers.newcard.NewCardRenderer.PAR_CARD_TRANSLATE_EXAMPLE_2;
+import static org.igye.remem3.app.controllers.newcard.NewCardRenderer.PAR_CARD_TRANSLATE_FORMAT_1;
+import static org.igye.remem3.app.controllers.newcard.NewCardRenderer.PAR_CARD_TRANSLATE_FORMAT_2;
 import static org.igye.remem3.app.controllers.newcard.NewCardRenderer.PAR_CARD_TRANSLATE_LANG_1;
 import static org.igye.remem3.app.controllers.newcard.NewCardRenderer.PAR_CARD_TRANSLATE_LANG_2;
 import static org.igye.remem3.app.controllers.newcard.NewCardRenderer.PAR_CARD_TRANSLATE_NOTES;
@@ -76,6 +79,7 @@ public class NewCardUtilsImpl implements NewCardUtils {
                 cache.getStr(PAR_CARD_TRANSLATE_LANG_1, settings.getLanguages().getFirst())
             ))
             .text1(params.getParam(PAR_CARD_TRANSLATE_TEXT_1, ""))
+            .text1OutputFormat(readOutputFormat(PAR_CARD_TRANSLATE_FORMAT_1, params))
             .exactMatch1(isExactMatch(PAR_CARD_TRANSLATE_EXACT_MATCH_1, params))
             .example1(params.getParam(PAR_CARD_TRANSLATE_EXAMPLE_1, ""))
             .lang2(params.getParam(
@@ -83,10 +87,18 @@ public class NewCardUtilsImpl implements NewCardUtils {
                 cache.getStr(PAR_CARD_TRANSLATE_LANG_2, settings.getLanguages().getFirst())
             ))
             .text2(params.getParam(PAR_CARD_TRANSLATE_TEXT_2, ""))
+            .text2OutputFormat(readOutputFormat(PAR_CARD_TRANSLATE_FORMAT_2, params))
             .exactMatch2(isExactMatch(PAR_CARD_TRANSLATE_EXACT_MATCH_2, params))
             .example2(params.getParam(PAR_CARD_TRANSLATE_EXAMPLE_2, ""))
             .notes(params.getParam(PAR_CARD_TRANSLATE_NOTES, ""))
             .build();
+    }
+
+    private OutputFormat readOutputFormat(String paramName, RequestParams params) {
+        return OutputFormat.fromShortName(params.getParam(
+            paramName,
+            cache.getStr(paramName, OutputFormat.PLAIN_TEXT.getShortName())
+        ));
     }
 
     private boolean isExactMatch(String paramName, RequestParams params) {
