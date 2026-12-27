@@ -7,14 +7,10 @@ import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.tuple.Pair;
 import org.igye.remem3.app.Settings;
-import org.igye.remem3.app.dto.BucketDelaysDto;
 import org.igye.remem3.app.spring.AppProps;
 import org.igye.remem3.utils.Exn;
-import org.igye.remem3.utils.Utils;
 
 import java.io.File;
-import java.time.Duration;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.regex.Pattern;
@@ -23,14 +19,12 @@ import java.util.stream.Collectors;
 @Getter
 @Builder
 public class SettingsImpl implements Settings {
-    private static final String PROP_DIRECTORIES_WITH_CARDS = "directories_with_cards";
-    private static final String PROP_LANGUAGES = "languages";
-    private static final String PROP_CACHE_FILE = "cache_file";
-    private static final String PROP_BEANS_FILE = "beans_file";
-    private static final String PROP_CARD_EDITOR = "card_editor";
-    private static final String PROP_CUSTOM_CSS_FILE = "custom_css_file";
-    private static final String PROP_BUCKET_DELAYS = "bucket_delays";
-    private static final String PROP_EXERCISES = "exercises";
+    private static final String PROP_DIRECTORIES_WITH_CARDS = "app.directories-with-cards";
+    private static final String PROP_LANGUAGES = "app.languages";
+    private static final String PROP_CACHE_FILE = "app.cache-file";
+    private static final String PROP_BEANS_FILE = "app.beans-file";
+    private static final String PROP_CARD_EDITOR = "app.card-editor";
+    private static final String PROP_CUSTOM_CSS_FILE = "app.custom-css-file";
     private static final Pattern SPACE_PAT = Pattern.compile("\\s");
 
     @Builder.Default
@@ -132,46 +126,6 @@ public class SettingsImpl implements Settings {
         } else {
             return name.substring(0, dotIdx);
         }
-    }
-
-    private static List<BucketDelaysDto> parseBucketDelays(String str, Utils utils) {
-        if (StringUtils.isBlank(str)) {
-            throw new Exn("%s property cannot be empty.".formatted(PROP_BUCKET_DELAYS));
-        }
-        List<BucketDelaysDto> bucketDelays = Arrays.stream(str.split(";"))
-            .map(String::trim)
-            .filter(StringUtils::isNotBlank)
-            .map(part -> {
-                String[] nameAndDelays = part.split(":");
-                if (nameAndDelays.length != 2) {
-                    throw new Exn(String.format(
-                        "Each bucket delays part must consist of a name and delays; cannot parse '%s'.", part
-                    ));
-                }
-                String name = nameAndDelays[0].trim();
-                if (StringUtils.isBlank(name)) {
-                    throw new Exn(String.format("The name of bucket delays part must not be empty, got '%s'.", part));
-                }
-                String delaysFromProps = nameAndDelays[1].trim();
-                List<Duration> delays = utils.parseDurations(delaysFromProps);
-                if (delays.isEmpty()) {
-                    throw new Exn(String.format("At least one bucket must be defined, got 0 in '%s'.", part));
-                }
-                return BucketDelaysDto.builder()
-                    .name(name)
-                    .delays(delays)
-                    .delaysFromProps(delaysFromProps)
-                    .build();
-            })
-            .toList();
-        long distinctNameCnt = bucketDelays.stream()
-            .map(BucketDelaysDto::getName)
-            .distinct()
-            .count();
-        if (bucketDelays.size() != distinctNameCnt) {
-            throw new Exn("All bucket delays names must be unique");
-        }
-        return bucketDelays;
     }
 
     private static void checkNotEmpty(List<String> values, String propName) {
