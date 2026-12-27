@@ -48,6 +48,8 @@ public class NewCardRenderer extends HtmlBuilder implements StateRenderer<NewCar
     public static final String ACT_CARD_TRANSLATE_RESTORE_PREV_EXAMPLE2 = "NewCard_ACT_CARD_TRANSLATE_RESTORE_PREV_EXAMPLE2";
     public static final String ACT_CARD_TRANSLATE_TOGGLE_PREVIEW_1 = "NewCard_ACT_CARD_TRANSLATE_TOGGLE_PREVIEW_1";
     public static final String ACT_CARD_TRANSLATE_TOGGLE_PREVIEW_2 = "NewCard_ACT_CARD_TRANSLATE_TOGGLE_PREVIEW_2";
+    public static final String ACT_CARD_TRANSLATE_RELOAD_PREVIEW_1 = "NewCard_ACT_CARD_TRANSLATE_RELOAD_PREVIEW_1";
+    public static final String ACT_CARD_TRANSLATE_RELOAD_PREVIEW_2 = "NewCard_ACT_CARD_TRANSLATE_RELOAD_PREVIEW_2";
 
     private final Settings settings;
     private final CardExplorerConstructor cardExplorerConstructor;
@@ -118,9 +120,10 @@ public class NewCardRenderer extends HtmlBuilder implements StateRenderer<NewCar
                     )).id(PAR_CARD_TRANSLATE_EXACT_MATCH_1),
                     frag(
                         rndOutputFormat(card.getText1OutputFormat(), PAR_CARD_TRANSLATE_FORMAT_1),
-                        rndPreviewButton(
+                        rndPreviewButtons(
                             card.getText1OutputFormat(), st.isShowPreview1(),
-                            PAR_CARD_TRANSLATE_SHOW_PREVIEW_1, ACT_CARD_TRANSLATE_TOGGLE_PREVIEW_1
+                            PAR_CARD_TRANSLATE_SHOW_PREVIEW_1, ACT_CARD_TRANSLATE_TOGGLE_PREVIEW_1,
+                            ACT_CARD_TRANSLATE_RELOAD_PREVIEW_1
                         )
                     )
                 )))
@@ -152,9 +155,10 @@ public class NewCardRenderer extends HtmlBuilder implements StateRenderer<NewCar
                     )).id(PAR_CARD_TRANSLATE_EXACT_MATCH_2),
                     frag(
                         rndOutputFormat(card.getText2OutputFormat(), PAR_CARD_TRANSLATE_FORMAT_2),
-                        rndPreviewButton(
+                        rndPreviewButtons(
                             card.getText2OutputFormat(), st.isShowPreview2(),
-                            PAR_CARD_TRANSLATE_SHOW_PREVIEW_2, ACT_CARD_TRANSLATE_TOGGLE_PREVIEW_2
+                            PAR_CARD_TRANSLATE_SHOW_PREVIEW_2, ACT_CARD_TRANSLATE_TOGGLE_PREVIEW_2,
+                            ACT_CARD_TRANSLATE_RELOAD_PREVIEW_2
                         )
                     )
                 )))
@@ -200,15 +204,17 @@ public class NewCardRenderer extends HtmlBuilder implements StateRenderer<NewCar
         ).submitOnChange();
     }
 
-    private HtmlElem rndPreviewButton(
-        OutputFormat format, boolean showPreview, String showPreviewParamName, String toggleBtnId
+    private HtmlElem rndPreviewButtons(
+        OutputFormat format, boolean showPreview, String showPreviewParamName, String toggleBtnId, String reloadBtnId
     ) {
         if (format == OutputFormat.PLAIN_TEXT) {
             return null;
         }
         return frag(
             showPreview ? inpHidden(showPreviewParamName, "true") : null,
-            inpSubmit(toggleBtnId, showPreview ? "Hide preview" : "Preview")
+            inpSubmit(toggleBtnId, showPreview ? "Hide preview" : "Preview"),
+            //submitting the form is enough to reload the preview, so the updater doesn't handle this button
+            showPreview ? inpSubmit(reloadBtnId, "Reload preview") : null
         );
     }
 
