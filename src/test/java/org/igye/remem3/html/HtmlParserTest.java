@@ -121,6 +121,28 @@ class HtmlParserTest {
     }
 
     @Test
+    void parse_start_attribute() {
+        assertParsed("<ol start=\"3\"><li>a</li></ol>", "<ol start=3><li>a</li></ol>");
+        assertParsed("<ol start=\"-1\"><li>a</li></ol>", "<ol start='-1'><li>a</li></ol>");
+    }
+
+    @Test
+    void parse_class_attribute() {
+        assertParsed(
+            "<div class=\"a b-1\"><span class=\"c_d\">e</span><hr class=\"f\"/></div>",
+            "<div class='a b-1'><span class=c_d>e</span><hr class='f'></div>"
+        );
+    }
+
+    @Test
+    void parse_table_keeps_its_own_class() {
+        assertParsed(
+            "<table class=\"html-output-table c\"><tbody><tr><td class=\"d\">A</td></tr></tbody></table>",
+            "<table class='c'><tr><td class='d'>A</td></tr></table>"
+        );
+    }
+
+    @Test
     void parse_span_and_div() {
         assertParsed(
             "a<span>b</span>c<div>d <span></span><div>e &lt; f</div></div><div></div>",
@@ -162,11 +184,14 @@ class HtmlParserTest {
             "<table><tr><td><a href='javascript:alert(1)'>A</a></td></tr></table>",
             "<b onclick='alert(1)'>A</b>",
             "<i style='color:red'>A</i>",
-            "<code class='c'>A</code>",
             "<br onclick='alert(1)'>",
             "<ul onclick='alert(1)'><li>A</li></ul>",
             "<ol style='color:red'><li>A</li></ol>",
-            "<ul><li class='c'>A</li></ul>",
+            "<ol start='x'><li>A</li></ol>",
+            "<ol start=''><li>A</li></ol>",
+            "<ol start='1.5'><li>A</li></ol>",
+            "<div class='a&quot;b'>A</div>",
+            "<div class='a;b'>A</div>",
             "<span style='color:red'>A</span>",
             "<div onclick='alert(1)'>A</div>",
             "<hr onclick='alert(1)'>",
@@ -179,7 +204,6 @@ class HtmlParserTest {
             "<table><tr><td><svg onload=alert(1)></svg></td></tr></table>",
             "<table><colgroup><col></colgroup><tr><td>A</td></tr></table>",
             "<table onclick='alert(1)'><tr><td>A</td></tr></table>",
-            "<table class='c'><tr><td>A</td></tr></table>",
             "<table><tr><td style='color:red'>A</td></tr></table>",
             "<table><tr><td colspan='x'>A</td></tr></table>",
             "<table><tr><td colspan='0'>A</td></tr></table>",

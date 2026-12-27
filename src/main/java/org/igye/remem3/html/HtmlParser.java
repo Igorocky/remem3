@@ -24,9 +24,13 @@ public class HtmlParser extends HtmlBuilder {
     );
     private static final Set<String> VOID_TAGS = Set.of("br", "hr");
     private static final Predicate<String> SPAN_VALIDATOR = Pattern.compile("[1-9]\\d{0,2}").asMatchPredicate();
+    private static final Predicate<String> START_VALIDATOR = Pattern.compile("-?\\d{1,9}").asMatchPredicate();
+    private static final Predicate<String> CLASS_VALIDATOR = Pattern.compile("[\\w\\s-]*").asMatchPredicate();
     private static final Map<String, Predicate<String>> ALLOWED_ATTRS = Map.of(
         "colspan", SPAN_VALIDATOR,
-        "rowspan", SPAN_VALIDATOR
+        "rowspan", SPAN_VALIDATOR,
+        "start", START_VALIDATOR,
+        "class", CLASS_VALIDATOR
     );
 
     public HtmlElem parse(String html) {
@@ -73,7 +77,9 @@ public class HtmlParser extends HtmlBuilder {
             validateAttr(attr);
             res.attr(attr.getKey(), attr.getValue());
         }
-        return "table".equals(tag) ? res.attr("class", TABLE_CLASS) : res;
+        return "table".equals(tag)
+            ? res.attr("class", (TABLE_CLASS + " " + element.attr("class")).strip())
+            : res;
     }
 
     private void validateAttr(Attribute attr) {
