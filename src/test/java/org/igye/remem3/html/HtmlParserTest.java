@@ -151,6 +151,19 @@ class HtmlParserTest {
     }
 
     @Test
+    void parse_paragraphs() {
+        assertParsed(
+            "<p class=\"c\">a <b>b</b><br/>c</p>\n<p></p><div><p>d</p></div>",
+            "<p class='c'>a <b>b</b><br>c</p>\n<p></p><div><p>d</p></div>"
+        );
+    }
+
+    @Test
+    void parse_adds_missing_closing_p() {
+        assertParsed("<p>a</p><p>b</p><ul><li>c</li></ul>", "<p>a<p>b<ul><li>c</li></ul>");
+    }
+
+    @Test
     void parse_pre() {
         assertParsed(
             "a<pre class=\"c\">  x &lt; y\n\n    <b>z</b>\n</pre>b<pre></pre>",
@@ -210,6 +223,8 @@ class HtmlParserTest {
             "<div onclick='alert(1)'>A</div>",
             "<hr onclick='alert(1)'>",
             "<pre style='color:red'>A</pre>",
+            "<p style='color:red'>A</p>",
+            "<p><script>alert(1)</script></p>",
             "<pre><script>alert(1)</script></pre>",
             "<b><script>alert(1)</script></b>",
             "<ul><li><script>alert(1)</script></li></ul>",
@@ -260,6 +275,12 @@ class HtmlParserTest {
             "A</div>",
             "<div/>",
             "<pre>A",
+            "A</p>",
+            "<p><div>A</div></p>",
+            "<p><ul><li>A</li></ul></p>",
+            "<p><pre>A</pre></p>",
+            "<p><hr></p>",
+            "<p><table><tr><td>A</td></tr></table></p>",
             "A</pre>",
             "<span>A",
             "<div><span>A</div></span>",

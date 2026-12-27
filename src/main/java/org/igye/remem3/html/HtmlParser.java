@@ -18,7 +18,7 @@ import java.util.regex.Pattern;
 public class HtmlParser extends HtmlBuilder {
     private static final Set<String> ALLOWED_TAGS = Set.of(
         "table", "caption", "thead", "tbody", "tfoot", "tr", "th", "td", "br", "b", "i", "code",
-        "ul", "ol", "li", "span", "div", "hr", "pre"
+        "ul", "ol", "li", "span", "div", "hr", "pre", "p"
     );
     private static final Set<String> VOID_TAGS = Set.of("br", "hr");
     private static final Predicate<String> SPAN_VALIDATOR = Pattern.compile("[1-9]\\d{0,2}").asMatchPredicate();
