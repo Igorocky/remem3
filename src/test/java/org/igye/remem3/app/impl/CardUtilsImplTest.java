@@ -548,7 +548,7 @@ class CardUtilsImplTest {
             OutputFormat.PLAIN_TEXT, OutputFormat.HTML, false
         );
         assertOutputFormats(
-            "###text1 L1 ~\nA\n###lang2\nL2\n###text2\nB", OutputFormat.PLAIN_TEXT, OutputFormat.PLAIN_TEXT, true
+            "###text1 L1 ~\nA\n###lang2\nL2\n###text2\nB", OutputFormat.PLAIN_TEXT, OutputFormat.PLAIN_TEXT, false
         );
     }
 
@@ -600,8 +600,8 @@ class CardUtilsImplTest {
         card.setExactMatch2(true);
         Assertions.assertEquals(
             List.of(
-                "Text1: Exact match (=) cannot be used with the html format, use ~ instead.",
-                "Text2: Exact match (=) cannot be used with the html format, use ~ instead."
+                "Text1: Exact match (=) can be used with the text format only.",
+                "Text2: Exact match (=) can be used with the text format only."
             ),
             cards.validateCard(card)
         );

@@ -327,8 +327,8 @@ public class CardExplorerRenderer extends HtmlBuilder implements StateRenderer<C
         Card.Translate card, int side, HtmlElem lang, boolean exactMatch, OutputFormat format, boolean editable
     ) {
         String sign = exactMatch ? "=" : "~";
-        //exact match cannot be turned on for html
-        boolean canToggle = exactMatch || format != OutputFormat.HTML;
+        //exact match can be turned on for plain text only
+        boolean canToggle = exactMatch || format == OutputFormat.PLAIN_TEXT;
         if (!editable || !canToggle || card.getFile().isEmpty()) {
             return frag(lang, text(" " + sign));
         }

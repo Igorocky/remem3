@@ -163,7 +163,7 @@ public sealed interface Card permits Card.BaseCard {
         @Getter
         @Setter
         @Builder.Default
-        private boolean exactMatch1 = true;
+        private boolean exactMatch1 = false;
         @Getter
         @Setter
         @Builder.Default
@@ -182,7 +182,7 @@ public sealed interface Card permits Card.BaseCard {
         @Getter
         @Setter
         @Builder.Default
-        private boolean exactMatch2 = true;
+        private boolean exactMatch2 = false;
         @Getter
         @Setter
         @Builder.Default
