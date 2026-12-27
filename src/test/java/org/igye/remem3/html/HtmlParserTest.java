@@ -13,7 +13,7 @@ class HtmlParserTest {
     void parse_table() {
         assertParsed(
             """
-                <table class="html-output-table">
+                <table>
                   <caption>Cap</caption>
                   <thead><tr><th colspan="2">H</th></tr></thead>
                   <tbody><tr><td>A</td><td></td></tr></tbody>
@@ -32,7 +32,7 @@ class HtmlParserTest {
     @Test
     void parse_adds_missing_tbody() {
         assertParsed(
-            "<table class=\"html-output-table\"><tbody><tr><td>A</td></tr></tbody></table>",
+            "<table><tbody><tr><td>A</td></tr></tbody></table>",
             "<table><tr><td>A</td></tr></table>"
         );
     }
@@ -40,8 +40,8 @@ class HtmlParserTest {
     @Test
     void parse_nested_table() {
         assertParsed(
-            "<table class=\"html-output-table\"><tbody><tr><td>"
-                + "<table class=\"html-output-table\"><tbody><tr><td>A</td></tr></tbody></table>"
+            "<table><tbody><tr><td>"
+                + "<table><tbody><tr><td>A</td></tr></tbody></table>"
                 + "</td></tr></tbody></table>",
             "<table><tr><td><table><tr><td>A</td></tr></table></td></tr></table>"
         );
@@ -77,7 +77,7 @@ class HtmlParserTest {
     @Test
     void parse_text_around_table() {
         assertParsed(
-            "Before\n  1\n<table class=\"html-output-table\"><tbody><tr><td>A</td></tr></tbody></table>\nAfter",
+            "Before\n  1\n<table><tbody><tr><td>A</td></tr></tbody></table>\nAfter",
             "Before\n  1\n<table><tr><td>A</td></tr></table>\nAfter"
         );
     }
@@ -85,7 +85,7 @@ class HtmlParserTest {
     @Test
     void parse_text_formatting_inside_cell() {
         assertParsed(
-            "<table class=\"html-output-table\"><tbody><tr>"
+            "<table><tbody><tr>"
                 + "<td>a<b>b</b>c <i>d</i> <code>x &lt; y</code><br/>e<br/>f <b><i>g</i></b></td>"
                 + "</tr></tbody></table>",
             "<table><tr>"
@@ -135,9 +135,9 @@ class HtmlParserTest {
     }
 
     @Test
-    void parse_table_keeps_its_own_class() {
+    void parse_class_attribute_of_table() {
         assertParsed(
-            "<table class=\"html-output-table c\"><tbody><tr><td class=\"d\">A</td></tr></tbody></table>",
+            "<table class=\"c\"><tbody><tr><td class=\"d\">A</td></tr></tbody></table>",
             "<table class='c'><tr><td class='d'>A</td></tr></table>"
         );
     }
@@ -158,7 +158,7 @@ class HtmlParserTest {
     @Test
     void parse_lists_and_blocks_inside_cell() {
         assertParsed(
-            "<table class=\"html-output-table\"><tbody><tr>"
+            "<table><tbody><tr>"
                 + "<td><ul><li>a</li></ul><hr/><div><span>b</span></div></td></tr></tbody></table>",
             "<table><tr><td><ul><li>a</li></ul><hr><div><span>b</span></div></td></tr></table>"
         );
@@ -167,7 +167,7 @@ class HtmlParserTest {
     @Test
     void parse_escapes_text() {
         assertParsed(
-            "<table class=\"html-output-table\"><tbody><tr>"
+            "<table><tbody><tr>"
                 + "<td>&lt;script&gt;alert(1)&lt;/script&gt; &amp; &quot;</td></tr></tbody></table>",
             "<table><tr><td>&lt;script&gt;alert(1)&lt;/script&gt; &amp; \"</td></tr></table>"
         );

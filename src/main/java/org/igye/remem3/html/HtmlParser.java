@@ -16,8 +16,6 @@ import java.util.function.Predicate;
 import java.util.regex.Pattern;
 
 public class HtmlParser extends HtmlBuilder {
-    public static final String TABLE_CLASS = "html-output-table";
-
     private static final Set<String> ALLOWED_TAGS = Set.of(
         "table", "caption", "thead", "tbody", "tfoot", "tr", "th", "td", "br", "b", "i", "code",
         "ul", "ol", "li", "span", "div", "hr"
@@ -77,9 +75,7 @@ public class HtmlParser extends HtmlBuilder {
             validateAttr(attr);
             res.attr(attr.getKey(), attr.getValue());
         }
-        return "table".equals(tag)
-            ? res.attr("class", (TABLE_CLASS + " " + element.attr("class")).strip())
-            : res;
+        return res;
     }
 
     private void validateAttr(Attribute attr) {
