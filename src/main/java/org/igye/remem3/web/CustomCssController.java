@@ -15,18 +15,17 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 
 @RequiredArgsConstructor
 @RestController
 public class CustomCssController {
     private static final MediaType TEXT_CSS = new MediaType("text", "css", StandardCharsets.UTF_8);
 
+    private static final Duration MAX_AGE = Duration.ofSeconds(10);
+
     private final Settings settings;
 
-    /**
-     * The file is read on each request, so its changes are visible after reloading a page.
-     * The ETag lets browsers reuse the cached content while the file is not changed.
-     */
     @GetMapping(HtmlBuilder.CUSTOM_CSS_PATH)
     public ResponseEntity<byte[]> getCustomCss() throws IOException {
         String file = settings.getCustomCssFile();
@@ -34,7 +33,7 @@ public class CustomCssController {
         return ResponseEntity
             .ok()
             .contentType(TEXT_CSS)
-            .cacheControl(CacheControl.noCache())
+            .cacheControl(CacheControl.maxAge(MAX_AGE))
             .eTag("\"" + DigestUtils.md5DigestAsHex(css) + "\"")
             .body(css);
     }
