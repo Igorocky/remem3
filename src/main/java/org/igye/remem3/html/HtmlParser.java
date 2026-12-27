@@ -14,6 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.regex.Pattern;
 
 /**
@@ -24,21 +25,14 @@ import java.util.regex.Pattern;
 public class HtmlParser extends HtmlBuilder {
     public static final String TABLE_CLASS = "html-output-table";
 
-    private static final String ROOT = "";
-    private static final Map<String, Set<String>> ALLOWED_CHILDREN = Map.of(
-        ROOT, Set.of("table"),
-        "table", Set.of("caption", "thead", "tbody", "tfoot"),
-        "thead", Set.of("tr"),
-        "tbody", Set.of("tr"),
-        "tfoot", Set.of("tr"),
-        "tr", Set.of("th", "td"),
-        "caption", Set.of(),
-        "th", Set.of(),
-        "td", Set.of()
+    private static final Set<String> ALLOWED_TAGS = Set.of(
+        "table", "caption", "thead", "tbody", "tfoot", "tr", "th", "td"
     );
-    private static final Set<String> CELL_TAGS = Set.of("th", "td");
-    private static final Set<String> CELL_ATTRS = Set.of("colspan", "rowspan");
-    private static final Pattern SPAN_PATTERN = Pattern.compile("[1-9]\\d{0,2}");
+    private static final Predicate<String> SPAN_VALIDATOR = Pattern.compile("[1-9]\\d{0,2}").asMatchPredicate();
+    private static final Map<String, Predicate<String>> ALLOWED_ATTRS = Map.of(
+        "colspan", SPAN_VALIDATOR,
+        "rowspan", SPAN_VALIDATOR
+    );
 
     public HtmlElem parse(String html) {
         Parser parser = Parser.htmlParser().setTrackErrors(1);
@@ -49,54 +43,48 @@ public class HtmlParser extends HtmlBuilder {
                 error.getCursorPos(), error.getErrorMessage()
             ));
         }
-        return frag(convertChildren(ROOT, nodes));
+        return frag(convertNodes(nodes, true));
     }
 
-    private List<HtmlElem> convertChildren(String parentTag, List<Node> nodes) {
+    private List<HtmlElem> convertNodes(List<Node> nodes, boolean isRoot) {
         List<HtmlElem> res = new ArrayList<>();
         for (Node node : nodes) {
             switch (node) {
                 case TextNode textNode -> {
                     String text = textNode.getWholeText();
                     if (StringUtils.isNotBlank(text)) {
-                        res.add(ROOT.equals(parentTag) ? pre(text(StringUtils.strip(text, "\r\n"))) : text(text));
+                        res.add(isRoot ? pre(text(StringUtils.strip(text, "\r\n"))) : text(text));
                     }
                 }
-                case Element element -> res.add(convertElement(parentTag, element));
+                case Element element -> res.add(convertElement(element));
                 default -> throw new Exn("Unsupported HTML content: %s.".formatted(node.nodeName()));
             }
         }
         return res;
     }
 
-    private HtmlElem convertElement(String parentTag, Element element) {
+    private HtmlElem convertElement(Element element) {
         String tag = element.normalName();
-        if (!ALLOWED_CHILDREN.containsKey(tag)) {
+        if (!ALLOWED_TAGS.contains(tag)) {
             throw new Exn("Unsupported HTML element <%s>.".formatted(tag));
         }
-        if (!ALLOWED_CHILDREN.get(parentTag).contains(tag)) {
-            throw new Exn("HTML element <%s> is not allowed inside %s.".formatted(
-                tag, ROOT.equals(parentTag) ? "the text" : "<%s>".formatted(parentTag)
-            ));
-        }
-        List<HtmlElem> children = convertChildren(tag, element.childNodes());
+        List<HtmlElem> children = convertNodes(element.childNodes(), false);
         //the empty text makes HtmlTag always render the closing tag
         HtmlTag res = h(tag, children.isEmpty() ? List.of(text("")) : children);
         for (Attribute attr : element.attributes()) {
-            validateAttr(tag, attr);
+            validateAttr(attr);
             res.attr(attr.getKey(), attr.getValue());
         }
         return "table".equals(tag) ? res.attr("class", TABLE_CLASS) : res;
     }
 
-    private void validateAttr(String tag, Attribute attr) {
-        if (!CELL_TAGS.contains(tag) || !CELL_ATTRS.contains(attr.getKey())) {
-            throw new Exn("Unsupported attribute '%s' of HTML element <%s>.".formatted(attr.getKey(), tag));
+    private void validateAttr(Attribute attr) {
+        Predicate<String> validator = ALLOWED_ATTRS.get(attr.getKey());
+        if (validator == null) {
+            throw new Exn("Unsupported HTML attribute '%s'.".formatted(attr.getKey()));
         }
-        if (!SPAN_PATTERN.matcher(attr.getValue()).matches()) {
-            throw new Exn("Attribute '%s' of HTML element <%s> must be a number from 1 to 999.".formatted(
-                attr.getKey(), tag
-            ));
+        if (!validator.test(attr.getValue())) {
+            throw new Exn("Invalid value '%s' of HTML attribute '%s'.".formatted(attr.getValue(), attr.getKey()));
         }
     }
 }

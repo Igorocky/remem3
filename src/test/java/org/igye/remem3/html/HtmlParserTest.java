@@ -36,6 +36,27 @@ class HtmlParserTest {
     }
 
     @Test
+    void parse_nested_table() {
+        assertParsed(
+            "<table class=\"html-output-table\"><tbody><tr><td>"
+                + "<table class=\"html-output-table\"><tbody><tr><td>A</td></tr></tbody></table>"
+                + "</td></tr></tbody></table>",
+            "<table><tr><td><table><tr><td>A</td></tr></table></td></tr></table>"
+        );
+    }
+
+    @Test
+    void parse_deeply_nested_tables_does_not_overflow_stack() {
+        int depth = 20_000;
+        String html = "<table><tr><td>".repeat(depth) + "A" + "</td></tr></table>".repeat(depth);
+        try {
+            parser.parse(html).toString();
+        } catch (Exn _) {
+            //a rejection is fine too
+        }
+    }
+
+    @Test
     void parse_text_around_table() {
         assertParsed(
             "<pre>Before\n  1</pre>\n"
@@ -65,14 +86,12 @@ class HtmlParserTest {
             "<table><tr><td><a href='javascript:alert(1)'>A</a></td></tr></table>",
             "<table><tr><td><b>A</b></td></tr></table>",
             "<table><tr><td><svg onload=alert(1)></svg></td></tr></table>",
-            "<table><tr><td><table><tr><td>A</td></tr></table></td></tr></table>",
             "<table><colgroup><col></colgroup><tr><td>A</td></tr></table>",
             "<table onclick='alert(1)'><tr><td>A</td></tr></table>",
             "<table class='c'><tr><td>A</td></tr></table>",
             "<table><tr><td style='color:red'>A</td></tr></table>",
             "<table><tr><td colspan='x'>A</td></tr></table>",
             "<table><tr><td colspan='0'>A</td></tr></table>",
-            "<table><tr colspan='2'><td>A</td></tr></table>",
             "<style>td {color: red}</style>",
             "<template><table></table></template>",
             "<form></form>",
