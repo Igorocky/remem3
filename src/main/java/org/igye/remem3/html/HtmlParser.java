@@ -18,7 +18,7 @@ import java.util.regex.Pattern;
 public class HtmlParser extends HtmlBuilder {
     private static final Set<String> ALLOWED_TAGS = Set.of(
         "table", "caption", "thead", "tbody", "tfoot", "tr", "th", "td", "br", "b", "i", "code",
-        "ul", "ol", "li", "span", "div", "hr"
+        "ul", "ol", "li", "span", "div", "hr", "pre"
     );
     private static final Set<String> VOID_TAGS = Set.of("br", "hr");
     private static final Predicate<String> SPAN_VALIDATOR = Pattern.compile("[1-9]\\d{0,2}").asMatchPredicate();
@@ -70,12 +70,20 @@ public class HtmlParser extends HtmlBuilder {
             throw new Exn("Unsupported HTML element <%s>.".formatted(tag));
         }
         //void tags must not have the closing tag, all other tags must always have it
-        HtmlTag res = VOID_TAGS.contains(tag) ? h(tag) : h(tag, convertNodes(element.childNodes()));
+        HtmlTag res = VOID_TAGS.contains(tag) ? h(tag) : h(tag, convertChildren(element));
         for (Attribute attr : element.attributes()) {
             validateAttr(attr);
             res.attr(attr.getKey(), attr.getValue());
         }
         return res;
+    }
+
+    private HtmlRawText convertChildren(Element element) {
+        HtmlRawText children = convertNodes(element.childNodes());
+        //HTML parsers skip the first line break in <pre>, so one more is needed to keep a leading empty line
+        return "pre".equals(element.normalName()) && children.toString().startsWith("\n")
+            ? rawText("\n" + children)
+            : children;
     }
 
     private void validateAttr(Attribute attr) {

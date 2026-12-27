@@ -151,6 +151,20 @@ class HtmlParserTest {
     }
 
     @Test
+    void parse_pre() {
+        assertParsed(
+            "a<pre class=\"c\">  x &lt; y\n\n    <b>z</b>\n</pre>b<pre></pre>",
+            "a<pre class='c'>  x &lt; y\n\n    <b>z</b>\n</pre>b<pre></pre>"
+        );
+    }
+
+    @Test
+    void parse_pre_with_leading_line_breaks() {
+        assertParsed("<pre>a</pre>", "<pre>\na</pre>");
+        assertParsed("<pre>\n\na</pre>", "<pre>\n\na</pre>");
+    }
+
+    @Test
     void parse_horizontal_line() {
         assertParsed("a<hr/>b<hr/><div>c<hr/></div>", "a<hr>b<hr/><div>c<hr></div>");
     }
@@ -195,6 +209,8 @@ class HtmlParserTest {
             "<span style='color:red'>A</span>",
             "<div onclick='alert(1)'>A</div>",
             "<hr onclick='alert(1)'>",
+            "<pre style='color:red'>A</pre>",
+            "<pre><script>alert(1)</script></pre>",
             "<b><script>alert(1)</script></b>",
             "<ul><li><script>alert(1)</script></li></ul>",
             "<div><img src=x onerror=alert(1)></div>",
@@ -243,6 +259,8 @@ class HtmlParserTest {
             "<div>A",
             "A</div>",
             "<div/>",
+            "<pre>A",
+            "A</pre>",
             "<span>A",
             "<div><span>A</div></span>",
             "A</hr>B"
